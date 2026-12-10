@@ -1,0 +1,39 @@
+name: siaga-sampah
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: siaga-sampah-postgres
+    environment:
+      POSTGRES_USER: siaga
+      POSTGRES_PASSWORD: siaga
+      POSTGRES_DB: siaga_sampah
+    ports:
+      # 5432 is already used by a local PostgreSQL on this machine.
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U siaga -d siaga_sampah"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    container_name: siaga-sampah-minio
+    profiles: ["storage"]
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      # 9000 is already used by Portainer on this machine.
+      - "9100:9000"
+      - "9101:9001"
+    volumes:
+      - minio_data:/data
+
+volumes:
+  postgres_data:
+  minio_data:

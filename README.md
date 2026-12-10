@@ -4,7 +4,7 @@
 
 This service is the system of record for the four Siaga Sampah mobile applications. It owns authentication, the PostgreSQL data model, QR identity issuance, the business rules behind pickups, collection scans, dues and cash handovers, and the analytics snapshots consumed by the apps.
 
-> **Status: early stage.** This repository currently contains documentation only. The API implementation, database migrations, object-storage integration, and deployment assets have not landed yet. Sections that depend on the chosen implementation stack are marked accordingly.
+> **Status: early stage.** The documentation and Rust scaffold are in place (config, tracing, SQLx pool, health probes, OpenAPI, baseline migration). Business endpoints have not landed yet.
 
 ---
 
@@ -422,29 +422,78 @@ Actions with no body return `204 No Content`.
 
 ## Getting Started
 
-> There is no runnable service in this repository yet. The stack is decided (Rust); the scaffold and exact commands will land as the first code step of the implementation plan.
+The service scaffold is in place: Actix Web server, `config`-based settings, tracing, SQLx pool, health probes, OpenAPI/Swagger UI, and the first migration.
 
 ### Prerequisites
 
-- **PostgreSQL 15+** with the `pgcrypto` extension (`gen_random_uuid()`).
-- An **S3-compatible object store** for local development (MinIO is the reference), or credentials for the shared bucket.
-- **Rust** managed by `rustup`, with `cargo`, `rustfmt`, and `clippy` (pin the exact version in `rust-toolchain.toml` when scaffolding).
+- **Rust 1.100.1** via `rustup` (pinned in `rust-toolchain.toml`) with `cargo`, `rustfmt`, and `clippy`.
+- **Docker** for the local PostgreSQL (Compose). MinIO is optional in this phase.
 
-### Configuration (expected)
+### 1. Start local infrastructure
 
-Names will be finalized with the implementation. Typical configuration:
+```bash
+# PostgreSQL only (default profile)
+docker compose up -d
+
+# PostgreSQL + MinIO (requires access to the minio images)
+docker compose --profile storage up -d
+```
+
+- PostgreSQL: `localhost:5433` (`siaga` / `siaga`, database `siaga_sampah`). Port 5433 avoids a local PostgreSQL on 5432.
+- MinIO: API `localhost:9100`, console `localhost:9101`. Create the `siaga-sampah` bucket in the console before using photo storage.
+
+### 2. Configure
+
+```bash
+cp .env.example .env
+```
+
+`.env` is git-ignored and already matches the Compose ports.
 
 | Variable | Purpose |
 | :--- | :--- |
-| `DATABASE_URL` | PostgreSQL connection string. |
-| `JWT_SECRET` / `JWT_TTL` | Access-token signing key and lifetime. |
+| `APP_HOST` / `APP_PORT` | HTTP bind address (default `127.0.0.1:8080`). |
+| `APP_ENV` / `APP_LOG_LEVEL` | Environment label and `tracing` filter. |
 | `APP_TIMEZONE` | Business timezone (default `Asia/Jakarta`). |
+| `DATABASE_URL` | PostgreSQL connection string. |
+| `DATABASE_MAX_CONNECTIONS` | SQLx pool size. |
+| `DATABASE_RUN_MIGRATIONS` | Apply `migrations/` on startup. |
+| `JWT_SECRET` / `JWT_TTL_SECONDS` | Access-token signing key and lifetime. |
 | `STORAGE_ENDPOINT` / `STORAGE_BUCKET` | Object-storage endpoint and bucket. |
 | `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | Object-storage credentials. |
-| `STORAGE_PUBLIC_BASE_URL` | Optional CDN/prefix base for serving photo keys. |
-| `API_PORT` | HTTP listen port. |
+| `STORAGE_PUBLIC_BASE_URL` | Optional CDN/prefix base for photo keys. |
 
-Never commit real secrets. Provide a `.env.example` once configuration is implemented.
+Never commit real secrets.
+
+### 3. Run
+
+```bash
+cargo run
+```
+
+Migrations run on startup when `DATABASE_RUN_MIGRATIONS=true`.
+
+### 4. Verify
+
+| URL | Purpose |
+| :--- | :--- |
+| `http://127.0.0.1:8080/health/live` | Liveness probe |
+| `http://127.0.0.1:8080/health/ready` | Database readiness probe |
+| `http://127.0.0.1:8080/docs/` | Swagger UI |
+| `http://127.0.0.1:8080/api-docs/openapi.json` | OpenAPI document |
+
+### Quality gates
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test --all-targets --all-features
+```
+
+### Database migrations
+
+- **Up migrations**: `migrations/`, applied by `sqlx::migrate!` (or `sqlx-cli`).
+- **Manual down scripts**: `migrations_down/`, one per up migration. SQLx is forward-only, so rollback is run manually (see `migrations_down/README.md`).
 
 ### Technology baseline
 
@@ -462,7 +511,7 @@ Never commit real secrets. Provide a `.env.example` once configuration is implem
 | API docs | `utoipa` (OpenAPI) + Swagger UI. |
 | Architecture | Modular monolith: one deployable, module-per-domain. |
 | File storage | S3-compatible object storage; DB stores storage keys. |
-| Test runner / CI | `cargo test` (+ `sqlx::test`); CI provider to be confirmed. |
+| Test runner / CI | `cargo test` (+ `sqlx::test`); GitHub Actions (`.github/workflows/ci.yml`). |
 
 ---
 
@@ -548,5 +597,6 @@ These are intentionally **not** in the MVP and must not be resolved silently:
 4. A photo upload endpoint (MVP carries `_key` strings only).
 5. Concrete rate-limit values.
 6. Adding the `leader` QR type to the mobile `QrPayloadType` enum.
+7. Persistent logout revocation (`OQ-023`; the MVP clears the token client-side only).
 
-See [`docs/open-questions.md`](docs/open-questions.md) for the approved decisions (`OQ-001` – `OQ-022`).
+See [`docs/open-questions.md`](docs/open-questions.md) for the approved decisions (`OQ-001` – `OQ-023`).

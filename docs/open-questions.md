@@ -97,3 +97,14 @@ Stakeholder-approved revisions to the data model and HTTP contract, now captured
 ## 4. Architectural Assumptions (MVP)
 1. **Cross-Role Mock Data**: Because the 4 apps run as independent executables without a backend in MVP, each app boots with realistic seeded Indonesian mock data (`RT 03 / RW 02 · Kel. Melati`, etc.). Cross-role transitions are verified deterministically via shared tests in `packages/shared`.
 2. **Dark Mode Deferred**: Light Mode is implemented per Figma; Dark Mode tokens in `DESIGN.md` remain structural placeholders.
+
+---
+
+## 5. Service Implementation Decisions (Rust backend)
+
+### `OQ-023` — Logout token revocation in the MVP — **DEFERRED**
+- **Decision (2026-12-11)**: for the MVP, `POST /v1/auth/logout` only clears the access token from the client / process memory. The service does not persist a revocation record, so the token remains valid until `exp`.
+- **Implication**: the API contract wording "revokes the presented token" is not fully met in this phase. Clients must discard the token after logout.
+- **Follow-up (required before horizontal scaling or a security hardening pass)**: add a database-backed `auth_sessions` / `revoked_tokens` table (or short token TTL plus refresh rotation) and enforce it in the authentication extractor.
+- **Status**: open; approved as a temporary MVP limitation.
+

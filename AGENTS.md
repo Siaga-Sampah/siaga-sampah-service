@@ -18,7 +18,7 @@
 
 It does **not** own mobile UI, camera capture, QR rendering, or offline caching. Those belong to `siaga-sampah-mobile`.
 
-**Current state**: documentation only. There is no runnable service, database migration, or test suite yet.
+**Current state**: documentation and Rust scaffold (config, tracing, SQLx pool, health probes, OpenAPI, baseline migration). Business modules have not landed yet.
 
 ---
 
@@ -70,7 +70,7 @@ The core stack is decided:
 | Timezone | Business time in WIB (`Asia/Jakarta`, `+07:00`); store `TIMESTAMPTZ`. |
 | Money | Whole Rupiah as `INTEGER`. |
 
-**Still open** (record the decision here and in `README.md` before it affects code): exact Rust toolchain version/edition, SQLx query mode (runtime vs compile-time), token-revocation storage, photo-upload scope, and CI provider. Do not mix multiple frameworks or runtimes in one service.
+**Decided**: Rust 1.100.1 (edition 2024, pinned), SQLx runtime queries against a real PostgreSQL connection, `*_photo_key` strings only (no upload endpoint), a single binary crate, and GitHub Actions CI. **Deferred**: logout token revocation (`OQ-023`). **Remaining open**: JWT lifetime and the dues amount/tariff rule (contract sample: `expires_in` 86400; `amount > 0`). Do not mix multiple frameworks or runtimes in one service.
 
 ---
 
@@ -127,7 +127,7 @@ Rules:
 5. **Profile completion**: a Resident with `profile_complete = false` may only call `/v1/auth/me` (PATCH) until name and address are set.
 6. **QR login** must validate both the QR type and the requested role. Admin cannot use QR login. Unknown QR → `404`; type mismatch → `401 auth_error`.
 7. **Admin login** accepts exactly one identifier (`email` or `phone`) plus password. Both or neither → `400`.
-8. **Logout** revokes the presented token; repeated logout stays `204`.
+8. **Logout** clears the token client-side in the MVP; no persistent revocation record is stored yet (`OQ-023`). The endpoint still returns `204` and repeated logout stays `204`. A DB-backed denylist is required before horizontal scaling.
 
 ---
 

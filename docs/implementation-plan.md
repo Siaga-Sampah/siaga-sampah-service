@@ -99,7 +99,7 @@ Dependency direction: `api → service → domain`, with `repository` implementi
 - [x] Make `README.md` and `AGENTS.md` point at the local contract.
 - [x] Record the Rust stack and modular-monolith architecture.
 - [x] Rename the internal dues module to `payments`.
-- [ ] Confirm the open decisions in §5.
+- [x] Confirm the open decisions in §5 (remaining: JWT lifetime / dues tariff).
 
 **Exit:** the repository can be read and worked on without opening `siaga-sampah-mobile`.
 
@@ -107,15 +107,15 @@ Dependency direction: `api → service → domain`, with `repository` implementi
 
 ### Phase 0B — Rust scaffold
 
-- [ ] `rust-toolchain.toml`, `Cargo.toml`, `rustfmt.toml`, `.gitignore`, `.editorconfig`.
-- [ ] `src/{main.rs, lib.rs, app.rs, config.rs, shared/}` skeleton.
-- [ ] `tracing` subscriber, `config` settings, `AppError` placeholder.
-- [ ] `GET /health/live`, `GET /health/ready` (DB ping).
-- [ ] Swagger UI at `/docs`, OpenAPI JSON endpoint.
-- [ ] `.env.example`, `docker-compose.yml` (PostgreSQL + MinIO).
-- [ ] CI: `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`.
+- [x] `rust-toolchain.toml`, `Cargo.toml`, `rustfmt.toml`, `.gitignore`, `.editorconfig`.
+- [x] `src/{main.rs, lib.rs, app.rs, config.rs, shared/}` skeleton.
+- [x] `tracing` subscriber, `config` settings, `AppError` placeholder.
+- [x] `GET /health/live`, `GET /health/ready` (DB ping).
+- [x] Swagger UI at `/docs/`, OpenAPI JSON endpoint.
+- [x] `.env.example`, `docker-compose.yml` (PostgreSQL by default, MinIO under the `storage` profile).
+- [x] CI: `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`.
 
-**Exit:** `cargo run` serves health and docs; format, clippy, and tests pass.
+**Exit (met):** `cargo run` serves health and docs against local PostgreSQL; format, clippy, and tests pass.
 
 ---
 
@@ -246,14 +246,14 @@ Dependency direction: `api → service → domain`, with `repository` implementi
 
 | # | Decision | Recommendation |
 | :--- | :--- | :--- |
-| 1 | Rust toolchain/edition (machine shows rustup 1.83 and Homebrew 1.100.1) | Standardize on rustup stable pinned in `rust-toolchain.toml`; pick edition 2021 if pinned to 1.83, 2024 if 1.85+. |
-| 2 | Local PostgreSQL/MinIO/Docker availability | Docker Compose for Postgres + MinIO; otherwise local Postgres only. |
-| 3 | Logout revocation storage (not in ERD) | Add an `auth_sessions` or `revoked_tokens` table, DB-backed. |
-| 4 | Photo upload scope | Accept `*_photo_key` strings in MVP; add presigned S3/MinIO uploads later. |
-| 5 | SQLx query mode | Runtime `query_as` + `FromRow` + `sqlx::migrate!`; no DB needed to build. |
-| 6 | Crate layout | Single binary crate with strict modules for MVP; workspace later if needed. |
-| 7 | JWT lifetime / dues tariff | 24h (`expires_in: 86400`); `amount > 0` only unless a fixed tariff is approved. |
-| 8 | Extra crates listed in §2 | Confirm `uuid`, `chrono`, `dotenvy`, `tracing-actix-web`, `utoipa-swagger-ui`, `sqlx-cli`. |
+| 1 | Rust toolchain/edition | **Decided**: rustup stable pinned to 1.100.1 in `rust-toolchain.toml`; edition 2024. |
+| 2 | Local PostgreSQL/MinIO/Docker | **Decided**: Docker Compose. PostgreSQL runs by default on host port 5433; MinIO is under the `storage` profile on 9100/9101 (registry access may be restricted). |
+| 3 | Logout revocation storage | **Deferred**: MVP clears the token client-side only; tracked as `OQ-023`. Add a DB-backed session/denylist before scaling. |
+| 4 | Photo upload scope | **Decided**: `*_photo_key` strings only in MVP; presigned uploads later. |
+| 5 | SQLx query mode | **Decided**: real PostgreSQL connections with runtime queries + `sqlx::migrate!`. |
+| 6 | Crate layout | **Decided**: single binary crate with strict modules. |
+| 7 | JWT lifetime / dues tariff | **Open**: 24h (`expires_in: 86400`) is the contract sample; `amount > 0` unless a fixed tariff is approved. |
+| 8 | Extra crates | **Decided**: approved (`uuid`, `chrono`, `dotenvy`, `tracing-actix-web`, `utoipa-swagger-ui`, `sqlx-cli`). |
 
 ---
 
