@@ -1,0 +1,266 @@
+# Implementation Plan — Siaga Sampah Service (Rust)
+
+> **Scope**: MVP backend for the four Siaga Sampah mobile apps.
+> **Architecture**: Modular monolith.
+> **Contract**: [`../docs/api/README.md`](api/README.md) and [`../docs/database/erd.md`](database/erd.md) are authoritative.
+
+---
+
+## 1. Goals & Constraints
+
+1. Deliver the MVP `/v1` API: 42 endpoints, 11 tables, 4 roles.
+2. Enforce every business rule server-side (H-1, 5/day quota, state machines, Area scoping).
+3. Stay fast, testable, and memory-safe:
+   - Fast: async I/O, indexed queries, bounded pagination, one small deployable.
+   - Testable: pure domain functions, injectable clock, `#[sqlx::test]` integration tests, contract tests.
+   - Memory-safe: Rust, `#![forbid(unsafe_code)]`, bounded request bodies, no unbounded collections, Argon2 in `spawn_blocking`.
+4. Keep module boundaries explicit so the monolith can be split later if needed.
+
+---
+
+## 2. Stack
+
+| Concern | Choice |
+| :--- | :--- |
+| Language | Rust (toolchain pinned by `rust-toolchain.toml`) |
+| Runtime / web | Tokio + Actix Web |
+| Database | PostgreSQL + SQLx (runtime queries, migrations) |
+| Serialization | Serde / Serde JSON |
+| Validation | `validator` + domain checks |
+| Errors | `thiserror` (modules), `anyhow` (bootstrap only) |
+| Observability | `tracing` + `tracing-subscriber` |
+| Configuration | `config` + environment variables |
+| Auth | `jsonwebtoken` (Bearer JWT) + `argon2` |
+| API docs | `utoipa` + Swagger UI |
+| Supporting crates | `uuid`, `chrono`, `dotenvy`, `tracing-actix-web`, `utoipa-swagger-ui`, `sqlx-cli` (dev) |
+
+---
+
+## 3. Architecture
+
+### 3.1 Modules
+
+| Module | Owns | Contract resource |
+| :--- | :--- | :--- |
+| `identity` | `users`, `roles`, all `user_*` profiles, profile completion | shared |
+| `auth` | Admin login, QR login, current profile, logout/revocation | `/v1/auth` |
+| `areas` | Areas, QR issuance/regeneration, Leader/Collector provisioning | `/v1/areas` |
+| `residents` | Resident onboarding and Leader-side management | `/v1/residents` |
+| `pickups` | Pickup requests, approval, completion, quota | `/v1/pickup-requests` |
+| `collections` | Routine `01 Mulai` / `02 Selesai` scans | `/v1/collection-scans` |
+| `payments` | Monthly dues, cash token, confirmation, receipts | `/v1/dues-payments` |
+| `handovers` | Leader → Collector cash deposits | `/v1/cash-handovers` |
+| `analytics` | Read-only monthly snapshots | `/v1/analytics` |
+
+> Internal module names never change wire paths. `payments` serves `/v1/dues-payments`.
+
+### 3.2 Layering per module
+
+```text
+api.rs        Actix handlers, routes, utoipa annotations
+dto.rs        Request/response structs (serde + validator + ToSchema)
+service.rs    Use cases, authorization, transactions
+domain.rs     Entities, enums, pure business rules
+repository.rs SQLx queries only
+error.rs      Module errors mapped to AppError
+```
+
+Dependency direction: `api → service → domain`, with `repository` implementing persistence ports used by `service`. Modules depend on `shared` and `identity` only; `analytics` may use read-only aggregate SQL across domains.
+
+### 3.3 Shared kernel
+
+`config`, `error`, `response` (envelopes), `db` (pool/transactions), `auth` (JWT, Argon2, role extractor), `pagination`, `clock`, `qr` parsing, `validation`, `openapi`.
+
+---
+
+## 4. Phases
+
+| Phase | Focus | Depends on | Size |
+| :--- | :--- | :--- | :---: |
+| **0A** | Standalone documentation | — | M |
+| **0B** | Rust scaffold & health check | 0A | M |
+| **1** | Database schema & migrations | 0B | L |
+| **2** | Shared kernel | 1 | M |
+| **3** | Identity & authentication | 2 | L |
+| **4** | Areas & QR provisioning | 3 | M |
+| **5** | Residents | 3–4 | M |
+| **6** | Pickup requests | 3–5 | L |
+| **7** | Collection scans & storage | 3–4 | M |
+| **8** | Dues payments & cash token | 3–5 | L |
+| **9** | Cash handovers | 3–5 | S |
+| **10** | Analytics | 6–9 | M |
+| **11** | Contract, security & delivery hardening | 3–10 | M |
+
+---
+
+### Phase 0A — Standalone documentation (in progress)
+
+- [x] Vendor the contract into `docs/` (requirements, architecture, ERD, API, open questions, concept PDF).
+- [x] Make `README.md` and `AGENTS.md` point at the local contract.
+- [x] Record the Rust stack and modular-monolith architecture.
+- [x] Rename the internal dues module to `payments`.
+- [ ] Confirm the open decisions in §5.
+
+**Exit:** the repository can be read and worked on without opening `siaga-sampah-mobile`.
+
+---
+
+### Phase 0B — Rust scaffold
+
+- [ ] `rust-toolchain.toml`, `Cargo.toml`, `rustfmt.toml`, `.gitignore`, `.editorconfig`.
+- [ ] `src/{main.rs, lib.rs, app.rs, config.rs, shared/}` skeleton.
+- [ ] `tracing` subscriber, `config` settings, `AppError` placeholder.
+- [ ] `GET /health/live`, `GET /health/ready` (DB ping).
+- [ ] Swagger UI at `/docs`, OpenAPI JSON endpoint.
+- [ ] `.env.example`, `docker-compose.yml` (PostgreSQL + MinIO).
+- [ ] CI: `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`.
+
+**Exit:** `cargo run` serves health and docs; format, clippy, and tests pass.
+
+---
+
+### Phase 1 — Database schema & migrations
+
+- Forward-only migrations for all 11 ERD tables, audit block, `CHECK`s, partial unique indexes.
+- `CREATE EXTENSION pgcrypto`; seed the four roles.
+- Optional deterministic development seed.
+- `#[sqlx::test]` harness with `sqlx::migrate!`.
+
+**Exit:** migrate from empty DB; per-table insert/select tests pass; ERD indexes exist.
+
+---
+
+### Phase 2 — Shared kernel
+
+- Settings struct, DB pool, response envelopes, `AppError` → stable codes + Indonesian messages.
+- JWT encode/decode, Argon2id hash/verify, role extractor.
+- `trace_id` middleware, request logging, body-size limit.
+- Injectable clock; QR (`<type>:<uuid>`) and period (`YYYY-MM`) parsers.
+- Utoipa composition with Bearer security scheme.
+
+**Exit:** demo endpoint returns success and error envelopes; unit tests cover parsing and mapping.
+
+---
+
+### Phase 3 — Identity & authentication
+
+- Identity repository for users, roles, profiles; profile-completion derivation.
+- Admin login (exactly one of email/phone + password).
+- QR login for `leader`, `collector`, `resident` (type must match role).
+- `GET/PATCH /v1/auth/me` with read-only protected fields.
+- Logout with server-side revocation.
+- JWT claims: `sub`, `role`, `area_id`, `jti`, `iat`, `exp`.
+
+**Exit:** all auth paths and `400/401/403/404` covered; authorization-matrix scaffold exists.
+
+---
+
+### Phase 4 — Areas & QR provisioning
+
+- Area CRUD, validation, QR regeneration.
+- Transaction creating Area + Leader/Collector users/profiles/login QRs.
+- Admin-only guards; unique RT address; `409` when referenced rows exist.
+
+**Exit:** Admin login → create Area → QR issuance covered by integration tests.
+
+---
+
+### Phase 5 — Residents
+
+- Leader creates Resident user + profile + `resident:` login QR.
+- List/detail/edit/soft-delete scoped to the Leader's Area.
+- Resident self-service only via `PATCH /v1/auth/me`; `family_count >= 1` when supplied.
+
+**Exit:** first-login completion and cross-Area denial tested.
+
+---
+
+### Phase 6 — Pickup requests
+
+- Submit with H-1, quota, and name/address snapshot.
+- Admin/Leader list, Resident `mine`, Collector `today`, quota `count`.
+- Approve/reject (Leader), complete (Collector, no QR).
+- Concurrency test: quota cannot be exceeded under parallel submits.
+
+**Exit:** boundary tests (today/tomorrow, 5th/6th) and `409` invalid transitions pass.
+
+---
+
+### Phase 7 — Collection scans & storage
+
+- `start`, `active`, `complete`, filtered list.
+- One in-progress scan per `(user_id, area_id)`.
+- Volume enum → liters default; custom `volume_liters > 0`.
+- Storage adapter and key validation (presigned upload only if approved).
+
+**Exit:** two-stage flow tested, including `409` on a second active scan.
+
+---
+
+### Phase 8 — Dues payments & cash token
+
+- Resident submit/upsert per period; unique `TUN-YYMM-NNN` and `paid_at`.
+- Leader pending list, `by-token`, confirm, reject; Resident/Leader receipt.
+- Concurrency-safe token generation.
+- Token errors: unknown `404`, wrong state `409`, wrong Area `403`.
+
+**Exit:** parallel-submit token test and full state machine pass.
+
+---
+
+### Phase 9 — Cash handovers
+
+- Leader submit `amount` + proof key → `waiting_confirmation`.
+- Collector pending list and one-tap confirm → `confirmed`.
+- Only the Area's assigned Collector may confirm.
+
+**Exit:** state machine and role/Area restrictions tested.
+
+---
+
+### Phase 10 — Analytics
+
+- `GET /v1/analytics?period=YYYY-MM[&area_id=...]`.
+- Admin all RTs or one; Leader/Collector own Area only.
+- Aggregates for operational counts, volume, dues recap, per-RT breakdown.
+- `EXPLAIN` review against ERD indexes.
+
+**Exit:** response shape matches the contract; scope violations `403`.
+
+---
+
+### Phase 11 — Hardening & delivery
+
+- Contract tests for documented examples; full role × endpoint matrix.
+- One end-to-end journey: Admin → Leader/Collector QR → Resident → pickup → scan → dues token → handover.
+- Error/status audit against the API docs.
+- Pagination, body limits, logging hygiene, secret review.
+- `Dockerfile`, Compose deployment, CI, `cargo audit` (optional).
+- Final README/AGENTS update with real commands.
+
+**Exit:** CI green; mobile app can integrate; MVP endpoints covered by tests.
+
+---
+
+## 5. Open Decisions
+
+| # | Decision | Recommendation |
+| :--- | :--- | :--- |
+| 1 | Rust toolchain/edition (machine shows rustup 1.83 and Homebrew 1.100.1) | Standardize on rustup stable pinned in `rust-toolchain.toml`; pick edition 2021 if pinned to 1.83, 2024 if 1.85+. |
+| 2 | Local PostgreSQL/MinIO/Docker availability | Docker Compose for Postgres + MinIO; otherwise local Postgres only. |
+| 3 | Logout revocation storage (not in ERD) | Add an `auth_sessions` or `revoked_tokens` table, DB-backed. |
+| 4 | Photo upload scope | Accept `*_photo_key` strings in MVP; add presigned S3/MinIO uploads later. |
+| 5 | SQLx query mode | Runtime `query_as` + `FromRow` + `sqlx::migrate!`; no DB needed to build. |
+| 6 | Crate layout | Single binary crate with strict modules for MVP; workspace later if needed. |
+| 7 | JWT lifetime / dues tariff | 24h (`expires_in: 86400`); `amount > 0` only unless a fixed tariff is approved. |
+| 8 | Extra crates listed in §2 | Confirm `uuid`, `chrono`, `dotenvy`, `tracing-actix-web`, `utoipa-swagger-ui`, `sqlx-cli`. |
+
+---
+
+## 6. Risks
+
+- **Contract drift**: the mobile repo owns the upstream contract. Mitigate with the vendored copy + deliberate sync review.
+- **Quota and token races**: enforce with DB locks/unique indexes, not just pre-checks.
+- **Photo storage ambiguity**: keys only until an upload endpoint is approved.
+- **Toolchain mismatch**: two Rust installations on the machine; pin one.
+- **Scope creep**: bank transfer, QRIS, refresh tokens, and payment gateways stay out of the MVP.

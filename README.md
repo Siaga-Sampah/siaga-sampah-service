@@ -15,17 +15,19 @@ This service is the system of record for the four Siaga Sampah mobile applicatio
 | [README.md](README.md) | This file — service overview, API surface, domain model, conventions, and local setup. |
 | [AGENTS.md](AGENTS.md) | Engineering rules for humans and AI agents working in this repository. |
 
-The **shared contract** currently lives in the `siaga-sampah-mobile` repository and is authoritative until it is vendored here:
+The shared product/API contract is vendored in [`docs/`](docs/README.md) so this repository can be developed independently of `siaga-sampah-mobile`:
 
 | Contract | Location |
 | :--- | :--- |
-| Requirements | [`docs/requirements/requirements.md`](https://github.com/Siaga-Sampah/siaga-sampah-mobile/blob/main/docs/requirements/requirements.md) |
-| Architecture | [`docs/architecture/architecture.md`](https://github.com/Siaga-Sampah/siaga-sampah-mobile/blob/main/docs/architecture/architecture.md) |
-| Database ERD | [`docs/database/erd.md`](https://github.com/Siaga-Sampah/siaga-sampah-mobile/blob/main/docs/database/erd.md) |
-| API contract | [`docs/api/README.md`](https://github.com/Siaga-Sampah/siaga-sampah-mobile/blob/main/docs/api/README.md) and per-feature files |
-| Approved decisions | [`docs/open-questions.md`](https://github.com/Siaga-Sampah/siaga-sampah-mobile/blob/main/docs/open-questions.md) |
+| Requirements | [`docs/requirements/requirements.md`](docs/requirements/requirements.md) |
+| Architecture | [`docs/architecture/architecture.md`](docs/architecture/architecture.md) |
+| Database ERD | [`docs/database/erd.md`](docs/database/erd.md) |
+| API contract | [`docs/api/README.md`](docs/api/README.md) and per-feature files |
+| Approved decisions | [`docs/open-questions.md`](docs/open-questions.md) |
+| Implementation plan | [`docs/implementation-plan.md`](docs/implementation-plan.md) |
+| Concept report (PDF) | [`docs/concept/Laporan_Konsep.pdf`](docs/concept/Laporan_Konsep.pdf) |
 
-> When the service repository vendors its own copy of the contract, update these links and the source-of-truth rules in `AGENTS.md`.
+> The contract is copied verbatim from the mobile repository. The API contract and ERD are authoritative for service behavior; sync deliberately when the upstream contract changes.
 
 ---
 
@@ -247,7 +249,7 @@ Base path: `/v1`. All endpoints except the two login endpoints require `Authoriz
 
 ## Domain Model
 
-The authoritative schema is [`docs/database/erd.md`](https://github.com/Siaga-Sampah/siaga-sampah-mobile/blob/main/docs/database/erd.md). Summary:
+The authoritative schema is [`docs/database/erd.md`](docs/database/erd.md). Summary:
 
 | Table | Purpose |
 | :--- | :--- |
@@ -420,13 +422,13 @@ Actions with no body return `204 No Content`.
 
 ## Getting Started
 
-> There is no runnable service in this repository yet. The instructions below describe the expected local environment; exact build/run/test commands will be added together with the implementation stack.
+> There is no runnable service in this repository yet. The stack is decided (Rust); the scaffold and exact commands will land as the first code step of the implementation plan.
 
 ### Prerequisites
 
 - **PostgreSQL 15+** with the `pgcrypto` extension (`gen_random_uuid()`).
 - An **S3-compatible object store** for local development (MinIO is the reference), or credentials for the shared bucket.
-- A **backend runtime/toolchain** — *not yet selected for this repository.*
+- **Rust** managed by `rustup`, with `cargo`, `rustfmt`, and `clippy` (pin the exact version in `rust-toolchain.toml` when scaffolding).
 
 ### Configuration (expected)
 
@@ -448,45 +450,60 @@ Never commit real secrets. Provide a `.env.example` once configuration is implem
 
 | Concern | Decision |
 | :--- | :--- |
-| API style | REST / JSON over HTTPS, versioned `/v1`. |
-| Database | PostgreSQL (UUID + `pgcrypto`, `snake_case`, soft delete). |
-| Auth | Bearer JWT access tokens. |
-| File storage | S3-compatible object storage; DB stores filenames only. |
-| Language / framework / ORM / test runner / CI | **Not yet decided in this repository.** |
+| Language | Rust (edition and version pinned by `rust-toolchain.toml`). |
+| Web framework | Actix Web on Tokio. |
+| Database | PostgreSQL via SQLx (runtime queries + migrations); UUID + `pgcrypto`, `snake_case`, soft delete. |
+| Serialization | Serde / Serde JSON. |
+| Validation | `validator` derive + domain checks. |
+| Errors | `thiserror` in modules; `anyhow` only at startup. |
+| Observability | `tracing` + `tracing-subscriber`. |
+| Configuration | `config` + environment variables. |
+| Auth | `jsonwebtoken` Bearer access tokens; `argon2` password hashing. |
+| API docs | `utoipa` (OpenAPI) + Swagger UI. |
+| Architecture | Modular monolith: one deployable, module-per-domain. |
+| File storage | S3-compatible object storage; DB stores storage keys. |
+| Test runner / CI | `cargo test` (+ `sqlx::test`); CI provider to be confirmed. |
 
 ---
 
 ## Planned Repository Layout
 
-The layout below expresses the intended module boundaries. Rename directories to match the chosen framework, but keep the boundaries:
+The layout below expresses the intended module boundaries for the Rust modular monolith:
 
 ```text
 siaga-sampah-service/
 ├── AGENTS.md
 ├── README.md
-├── docs/                     # Vendored contract (ERD, API) once copied here
+├── Cargo.toml
+├── rust-toolchain.toml
+├── .env.example
+├── docker-compose.yml        # PostgreSQL + MinIO (local)
+├── docs/                     # Vendored contract (requirements, ERD, API, decisions)
 ├── migrations/               # Forward-only SQL migrations, seeded roles
 ├── seeds/                    # Reference & demo data
 ├── src/
-│   ├── main entry point
-│   ├── common/               # Errors, auth middleware, pagination, validation, logging
+│   ├── main.rs               # Bootstrap only
+│   ├── lib.rs                # #![forbid(unsafe_code)]
+│   ├── app.rs                # HttpServer, AppState, route composition
+│   ├── config.rs
+│   ├── shared/               # Errors, response, DB, auth, pagination, clock, OpenAPI
 │   ├── modules/
+│   │   ├── identity/         # users, roles, role profiles
 │   │   ├── auth/
 │   │   ├── areas/
 │   │   ├── residents/
-│   │   ├── pickup-requests/
-│   │   ├── collection-scans/
-│   │   ├── dues-payments/
-│   │   ├── cash-handovers/
+│   │   ├── pickups/
+│   │   ├── collections/
+│   │   ├── payments/         # implements the /v1/dues-payments contract
+│   │   ├── handovers/
 │   │   └── analytics/
-│   ├── database/             # Connection, query helpers, transaction utilities
 │   └── storage/              # Object-storage adapter
-├── test/
-│   ├── unit/
-│   ├── integration/
-│   └── contract/
-└── .env.example
+└── tests/
+    ├── api/                  # Endpoint + authorization matrix
+    └── flows/                # End-to-end role journeys
 ```
+
+Module names are internal. Wire paths stay exactly as documented: the `payments` module serves `/v1/dues-payments`, the `pickups` module serves `/v1/pickup-requests`, and so on.
 
 Each module owns transport (request/response), application/service logic, and repository/persistence access; shared concerns live in `common`.
 
@@ -532,4 +549,4 @@ These are intentionally **not** in the MVP and must not be resolved silently:
 5. Concrete rate-limit values.
 6. Adding the `leader` QR type to the mobile `QrPayloadType` enum.
 
-See [`docs/open-questions.md`](https://github.com/Siaga-Sampah/siaga-sampah-mobile/blob/main/docs/open-questions.md) for the approved decisions (`OQ-001` – `OQ-022`).
+See [`docs/open-questions.md`](docs/open-questions.md) for the approved decisions (`OQ-001` – `OQ-022`).

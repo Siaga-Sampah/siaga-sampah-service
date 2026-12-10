@@ -2,7 +2,7 @@
 
 > **Project**: Siaga Sampah (SMPKL) — Backend Service & REST API
 > **Scope**: Rules for every human or AI agent working in `siaga-sampah-service`.
-> **Sibling repository (read-only)**: `siaga-sampah-mobile` holds the current contract documents. Never edit that repository from work done here.
+> **Sibling repository (read-only)**: `siaga-sampah-mobile` consumes this API and is the upstream origin of the shared contract. Never edit that repository from work done here.
 
 ---
 
@@ -32,36 +32,45 @@ Read these before changing behavior. When documents disagree, use this order:
 4. `docs/requirements/requirements.md` and `docs/architecture/architecture.md`.
 5. This repository's `README.md` / `AGENTS.md`.
 
-The contract documents currently live in the sibling mobile repository:
+The contract is vendored locally under `docs/` and is authoritative for this repository:
 
 ```text
-../siaga-sampah-mobile/docs/open-questions.md
-../siaga-sampah-mobile/docs/api/
-../siaga-sampah-mobile/docs/database/erd.md
-../siaga-sampah-mobile/docs/requirements/requirements.md
-../siaga-sampah-mobile/docs/architecture/architecture.md
+docs/open-questions.md
+docs/api/
+docs/database/erd.md
+docs/requirements/requirements.md
+docs/architecture/architecture.md
 ```
 
 - **Never silently resolve an open question.** If a rule is missing or contradictory, stop and ask, or record the question; do not guess.
-- **Do not diverge from the contract.** If an implementation must change the contract, update the contract documents first (in their owning repository, with the owner) and get approval.
-- When the service vendors its own copy of the contract, keep it byte-for-byte aligned and update the paths in this file.
+- **Do not diverge from the contract.** If an implementation must change it, update the vendored contract in `docs/` and the upstream owner together, with approval, before changing code.
+- Keep the vendored copy byte-for-byte aligned with the upstream mobile contract. Change it only as part of a deliberate, approved sync.
 
 ---
 
 ## 3. Technology Baseline
 
-Fixed by the shared contract:
+The core stack is decided:
 
 | Concern | Decision |
 | :--- | :--- |
+| Language | Rust, toolchain pinned via `rust-toolchain.toml`. |
+| Web / runtime | Actix Web on Tokio. |
+| Database | PostgreSQL via SQLx (`uuid` PKs, `pgcrypto` for `gen_random_uuid()`). |
+| Serialization | Serde / Serde JSON. |
+| Validation | `validator` derive + domain checks. |
+| Errors | `thiserror` in modules; `anyhow` only in bootstrap. |
+| Observability | `tracing` / `tracing-subscriber`. |
+| Configuration | `config` + environment variables. |
+| Auth | `jsonwebtoken` (Bearer JWT) + `argon2` password hashing. |
+| API docs | `utoipa` (+ Swagger UI). |
+| Architecture | Modular monolith: one deployable, module-per-domain. |
 | API style | REST / JSON over HTTPS, versioned in the path (`/v1`). |
-| Database | PostgreSQL (`uuid` PKs, `pgcrypto` for `gen_random_uuid()`). |
-| Auth | Bearer JWT access tokens. |
-| File storage | S3-compatible object storage (MinIO locally); DB stores filenames only. |
+| File storage | S3-compatible object storage (MinIO locally); DB stores storage keys. |
 | Timezone | Business time in WIB (`Asia/Jakarta`, `+07:00`); store `TIMESTAMPTZ`. |
 | Money | Whole Rupiah as `INTEGER`. |
 
-**Not yet decided**: implementation language/framework, ORM/query builder, migration tool, test runner, CI provider. Record the decision in this file and `README.md` before landing implementation code. Do not mix multiple frameworks or runtimes in one service.
+**Still open** (record the decision here and in `README.md` before it affects code): exact Rust toolchain version/edition, SQLx query mode (runtime vs compile-time), token-revocation storage, photo-upload scope, and CI provider. Do not mix multiple frameworks or runtimes in one service.
 
 ---
 
@@ -82,7 +91,7 @@ Rules:
 1. **No business logic in transport.** Handlers validate/shape input, resolve the caller, call one use case, and map the result to the response envelope.
 2. **No SQL in the domain.** Repositories are the only place that knows the database.
 3. **Transactions at the use-case boundary.** Multi-row writes (Area + Leader/Collector profiles; Resident user + profile; dues token + status; handover + proof) run in one transaction.
-4. **One module per resource** (`auth`, `areas`, `residents`, `pickup-requests`, `collection-scans`, `dues-payments`, `cash-handovers`, `analytics`). A module may depend on `common`/`domain`, never on another module's internals; share through explicit interfaces.
+4. **One module per resource** (`identity`, `auth`, `areas`, `residents`, `pickups`, `collections`, `payments`, `handovers`, `analytics`). The `payments` module implements the `/v1/dues-payments` contract; wire paths never change with internal module names. A module may depend on `shared`/`identity`, never on another module's internals; share through explicit interfaces.
 5. **No cross-layer leakage.** Do not return database rows directly; map to explicit response objects.
 6. **Configuration over hardcoding.** Secrets, bucket names, token TTL, and the monthly dues tariff come from configuration.
 
@@ -148,7 +157,7 @@ Clients may validate for UX, but the service is the authority. Never trust clien
 - Transitions: `submitted → scheduled | rejected` (Leader), `scheduled → completed` (Collector, no QR). Collector cannot cancel or reject. Past tasks cannot be reviewed.
 - Snapshot `user_name` and `user_address` at submit time.
 
-### Dues
+### Payments (dues)
 - Cash only in MVP; reject `bank_transfer` and `qris` until a later phase.
 - One row per `(user_id, period_year, period_month)`; `unpaid → pending → paid | rejected`; re-submit after rejection with a **new** token.
 - Generate `TUN-YYMM-NNN` uniquely and concurrency-safely; store `paid_at` on submit and `confirmed_at` on confirmation.
@@ -191,7 +200,7 @@ Clients may validate for UX, but the service is the authority. Never trust clien
 - Validate at the boundary; keep domain rules in the domain layer.
 - Handle every branch: success, empty collection, validation error, auth error, permission error, not found, conflict, quota exceeded, unexpected error.
 - No dead code, no commented-out blocks, no magic numbers (name the volume mapping and tariff constants).
-- Format and lint with the project's configured tooling; a change is not done until formatting and static analysis are clean.
+- Format and lint with `cargo fmt` and `cargo clippy -- -D warnings`; a change is not done until both are clean.
 - Update `README.md`, `AGENTS.md`, and (once vendored) the contract docs whenever behavior, configuration, or structure changes.
 
 ---
@@ -218,7 +227,7 @@ Clients may validate for UX, but the service is the authority. Never trust clien
 2. Check `docs/open-questions.md` for approved decisions; do not reopen resolved items.
 3. Make the smallest coherent change; keep the contract, code, tests, and docs in sync.
 4. Add/adjust migrations (forward-only) and seed data.
-5. Run format, static analysis, unit, integration, and contract tests.
+5. Run `cargo fmt --check`, `cargo clippy -- -D warnings`, and `cargo test` (unit, integration, contract).
 6. Update `README.md` / `AGENTS.md` if commands, configuration, or structure changed.
 7. Commit in English, imperative mood, with a scoped summary (e.g. `feat(pickup): enforce H-1 and daily quota`). Do not commit generated secrets or build artifacts.
 
