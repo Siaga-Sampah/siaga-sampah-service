@@ -106,8 +106,8 @@ impl ResponseError for AppError {
             tracing::error!(error = %self, "request failed");
         }
 
-        // TODO(Phase 2): take the trace id from the request middleware instead of generating one.
-        let trace_id = uuid::Uuid::new_v4().to_string();
+        let trace_id =
+            crate::shared::trace::current().unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
 
         HttpResponse::build(self.status()).json(ErrorEnvelope {
             error: ErrorBody {
@@ -117,5 +117,73 @@ impl ResponseError for AppError {
                 trace_id,
             },
         })
+    }
+}
+
+impl From<validator::ValidationErrors> for AppError {
+    fn from(errors: validator::ValidationErrors) -> Self {
+        let mut details = serde_json::Map::new();
+
+        for (field, field_errors) in errors.field_errors() {
+            let messages = field_errors
+                .iter()
+                .map(|error| {
+                    error
+                        .message
+                        .as_ref()
+                        .map_or_else(|| error.code.to_string(), ToString::to_string)
+                })
+                .collect::<Vec<_>>();
+            details.insert(field.to_string(), serde_json::json!(messages));
+        }
+
+        Self::Validation {
+            message: "Data yang dikirim tidak valid.".to_owned(),
+            details: Some(serde_json::Value::Object(details)),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use actix_web::{ResponseError as _, body::to_bytes, http::StatusCode};
+    use validator::Validate as _;
+
+    use super::AppError;
+    use crate::shared::pagination::PaginationQuery;
+
+    #[actix_web::test]
+    async fn not_found_uses_the_error_envelope() {
+        let response = AppError::NotFound.error_response();
+
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+
+        let body = to_bytes(response.into_body()).await.expect("body");
+        let json: serde_json::Value = serde_json::from_slice(&body).expect("json");
+
+        assert_eq!(json["error"]["code"], "not_found");
+        assert!(json["error"]["trace_id"].is_string());
+    }
+
+    #[test]
+    fn validation_errors_map_to_details() {
+        let invalid = PaginationQuery {
+            page: 0,
+            per_page: 101,
+        };
+        let errors = invalid.validate().expect_err("must be invalid");
+        let error = AppError::from(errors);
+
+        assert_eq!(error.code(), "validation_error");
+        assert_eq!(error.status(), StatusCode::BAD_REQUEST);
+
+        match error {
+            AppError::Validation { details, .. } => {
+                let details = details.expect("details");
+                assert!(details["page"].is_array());
+                assert!(details["per_page"].is_array());
+            }
+            other => panic!("unexpected error: {other:?}"),
+        }
     }
 }

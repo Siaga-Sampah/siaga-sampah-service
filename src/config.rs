@@ -1,7 +1,8 @@
 use config::{Config, Environment};
 use serde::Deserialize;
+use validator::Validate;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Validate)]
 pub struct Settings {
     #[serde(default = "default_host")]
     pub app_host: String,
@@ -20,6 +21,7 @@ pub struct Settings {
     #[serde(default)]
     pub database_run_migrations: bool,
 
+    #[validate(length(min = 32, message = "JWT_SECRET must be at least 32 characters"))]
     pub jwt_secret: String,
     #[serde(default = "default_jwt_ttl")]
     pub jwt_ttl_seconds: i64,
@@ -36,8 +38,13 @@ impl Settings {
         let config = Config::builder()
             .add_source(Environment::default().try_parsing(true))
             .build()?;
+        let settings: Self = config.try_deserialize()?;
 
-        config.try_deserialize()
+        settings
+            .validate()
+            .map_err(|errors| config::ConfigError::Message(errors.to_string()))?;
+
+        Ok(settings)
     }
 
     pub fn bind_address(&self) -> String {
@@ -70,5 +77,5 @@ fn default_max_connections() -> u32 {
 }
 
 fn default_jwt_ttl() -> i64 {
-    86_400
+    604_800
 }

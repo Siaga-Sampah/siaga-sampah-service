@@ -4,7 +4,7 @@
 
 This service is the system of record for the four Siaga Sampah mobile applications. It owns authentication, the PostgreSQL data model, QR identity issuance, the business rules behind pickups, collection scans, dues and cash handovers, and the analytics snapshots consumed by the apps.
 
-> **Status: early stage.** The documentation and Rust scaffold are in place (config, tracing, SQLx pool, health probes, OpenAPI, baseline migration). Business endpoints have not landed yet.
+> **Status: early stage.** The documentation and Rust scaffold are in place (config, tracing, SQLx pool, health probes, OpenAPI, full ERD schema migrations, and the shared auth/validation kernel). Business endpoints have not landed yet.
 
 ---
 
@@ -236,7 +236,7 @@ Base path: `/v1`. All endpoints except the two login endpoints require `Authoriz
 
 ### Token handling
 
-- Successful login returns `access_token`, `token_type: "Bearer"`, and `expires_in` (seconds; the contract sample uses `86400`).
+- Successful login returns `access_token`, `token_type: "Bearer"`, and `expires_in` (seconds). The contract sample uses `86400`; this service currently defaults to 7 days (`604800`, configurable via `JWT_TTL_SECONDS`).
 - The backend resolves the user, role, active flag, and profile (including `area_id`) from the token. Never trust a user ID, role, or area ID sent by the client.
 - Missing/malformed/expired token → `401 unauthorized`; valid token with the wrong role or outside the caller's Area → `403 permission_denied`.
 - `POST /v1/auth/logout` revokes the presented token and is idempotent (`204`).
@@ -458,7 +458,7 @@ cp .env.example .env
 | `DATABASE_URL` | PostgreSQL connection string. |
 | `DATABASE_MAX_CONNECTIONS` | SQLx pool size. |
 | `DATABASE_RUN_MIGRATIONS` | Apply `migrations/` on startup. |
-| `JWT_SECRET` / `JWT_TTL_SECONDS` | Access-token signing key and lifetime. |
+| `JWT_SECRET` / `JWT_TTL_SECONDS` | Access-token signing key and lifetime (currently 7 days / `604800`). |
 | `STORAGE_ENDPOINT` / `STORAGE_BUCKET` | Object-storage endpoint and bucket. |
 | `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | Object-storage credentials. |
 | `STORAGE_PUBLIC_BASE_URL` | Optional CDN/prefix base for photo keys. |
@@ -494,6 +494,7 @@ cargo test --all-targets --all-features
 
 - **Up migrations**: `migrations/`, applied by `sqlx::migrate!` (or `sqlx-cli`).
 - **Manual down scripts**: `migrations_down/`, one per up migration. SQLx is forward-only, so rollback is run manually (see `migrations_down/README.md`).
+- **Current set**: `0001` pgcrypto → `0002` roles/users → `0003` areas → `0004` role profiles → `0005` operations → `0006` finance → `0007` role seed.
 
 ### Technology baseline
 

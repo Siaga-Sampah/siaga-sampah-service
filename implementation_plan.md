@@ -1,0 +1,71 @@
+# Implementation Plan — Siaga Sampah Service
+
+> High-level status tracker for the Rust backend.
+> Detailed phase notes: [`docs/implementation-plan.md`](docs/implementation-plan.md).
+> Contract: [`docs/api/README.md`](docs/api/README.md) and [`docs/database/erd.md`](docs/database/erd.md).
+> Last updated: 2026-12-11.
+
+**Stack**: Rust 1.100.1 · Actix Web + Tokio · SQLx/PostgreSQL · Serde · validator · thiserror/anyhow · tracing · config · jsonwebtoken · argon2 · utoipa
+**Architecture**: Modular monolith (one deployable, module-per-domain)
+**Naming**: the internal `payments` module implements the `/v1/dues-payments` contract resource.
+
+---
+
+## Phase Status
+
+| Phase | Description | Status |
+| :--- | :--- | :--- |
+| **0A** | Standalone documentation: vendor the contract into `docs/`, make README/AGENTS self-contained, record the stack. | **Completed** |
+| **0B** | Rust scaffold: toolchain pin, Cargo project, config, tracing, SQLx pool, health probes, OpenAPI/Swagger, Compose, CI. | **Completed** |
+| **1** | Database schema: 11 ERD tables, audit block, checks, indexes, role seed, up/down migrations, schema tests. | **Completed** |
+| **2** | Shared kernel: JWT, Argon2id, role extractor, trace IDs, clock, QR/period parsers, pagination, error mapping, OpenAPI security. | **Completed** |
+| **3** | Identity & authentication: admin login, QR login for 3 roles, `me` read/update, logout, profile completion. | **Planned** |
+| **4** | Areas & QR provisioning: Area CRUD, QR validate/regenerate, Leader/Collector profile provisioning. | **Planned** |
+| **5** | Residents: Leader-side onboarding, `resident:` login QR, list/detail/edit/soft-delete. | **Planned** |
+| **6** | Pickup requests: H-1, 5/day quota, approve/reject, Collector completion. | **Planned** |
+| **7** | Collection scans & storage: `01 Mulai` / `02 Selesai`, photo keys, volume mapping, active scan. | **Planned** |
+| **8** | Dues payments & cash token: submit/upsert, `TUN-YYMM-NNN`, by-token, confirm/reject, receipt. | **Planned** |
+| **9** | Cash handovers: Leader deposit + proof, Collector pending list and confirmation. | **Planned** |
+| **10** | Analytics: monthly snapshot, per-RT and cross-RT scopes. | **Planned** |
+| **11** | Hardening & delivery: contract tests, authorization matrix, end-to-end flow, Dockerfile, deployment. | **Planned** |
+
+---
+
+## Completed Work
+
+### Phase 0A — Documentation
+- Contract vendored under `docs/` (requirements, architecture, ERD, API, open questions, concept PDF).
+- `README.md` and `AGENTS.md` are standalone and define the Rust stack, layers, and rules.
+
+### Phase 0B — Rust scaffold
+- `rust-toolchain.toml` pins rustup stable `1.100.1`; edition 2024.
+- Actix Web server with `config`, `tracing`, SQLx pool, JSON body limit, and trace middleware.
+- `GET /health/live`, `GET /health/ready`, Swagger UI at `/docs/`, OpenAPI at `/api-docs/openapi.json`.
+- `docker-compose.yml` (PostgreSQL on 5433; MinIO under the optional `storage` profile), `.env.example`, `.gitignore`.
+- GitHub Actions CI (`fmt`, `clippy -D warnings`, `test`).
+
+### Phase 1 — Database
+- Migrations `0001`–`0007` for all 11 ERD tables plus the four role seeds.
+- Paired manual down scripts in `migrations_down/`; full up → down chain verified on a scratch database.
+- `#[sqlx::test]` schema tests for role seeds, partial unique email reuse, unique Area address, and one active scan.
+
+### Phase 2 — Shared kernel
+- `AppError` → documented error envelope with stable codes and Indonesian messages; `validator` errors mapped to `details`.
+- `ApiResponse`, `PageMeta`, `PaginatedResponse`.
+- `Claims` (7-day default TTL), JWT encode/decode with issuer validation, Argon2id hash/verify.
+- `CurrentUser` Bearer extractor with role/Area guards; `Role` enum.
+- Request-scoped trace id middleware (`x-trace-id`) wired into error responses.
+- Injectable `Clock` (WIB date rules), `QrPayload` and `Period` parsers, validated `PaginationQuery`.
+- OpenAPI Bearer security scheme; 18 kernel unit tests.
+
+---
+
+## Next Up
+
+**Phase 3 — Identity & authentication**: identity repositories, `POST /v1/auth/admin/login`, `POST /v1/auth/qr/login`, `GET/PATCH /v1/auth/me`, `POST /v1/auth/logout`, and the authorization-matrix test scaffold.
+
+## Known Deferred Items
+
+- Logout token revocation is client-side/in-memory for the MVP (`OQ-023`); a DB-backed denylist is required before scaling.
+- Photo upload endpoints are out of scope; the API carries `*_photo_key` strings only.
+- The dues tariff rule (`amount > 0` vs a fixed monthly rate) is still open.

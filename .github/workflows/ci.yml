@@ -8,7 +8,7 @@ on:
 env:
   CARGO_TERM_COLOR: always
   DATABASE_URL: postgres://siaga:siaga@localhost:5432/siaga_sampah
-  JWT_SECRET: ci-only-secret
+  JWT_SECRET: ci-only-secret-that-is-at-least-32-characters
 
 jobs:
   quality:

@@ -1,21 +1,13 @@
-use std::sync::Arc;
-
 use actix_web::{App, HttpResponse, HttpServer, Responder, http::header, web};
 use serde::Serialize;
-use sqlx::PgPool;
 use utoipa::{OpenApi, ToSchema};
 use utoipa_swagger_ui::SwaggerUi;
 
-use crate::config::Settings;
 use crate::shared::openapi::ApiDoc;
+use crate::shared::trace::trace_middleware;
+use crate::state::AppState;
 
 pub const SERVICE_NAME: &str = "siaga-sampah-service";
-
-#[derive(Clone)]
-pub struct AppState {
-    pub pool: PgPool,
-    pub settings: Arc<Settings>,
-}
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct HealthStatus {
@@ -82,6 +74,7 @@ pub async fn run(state: AppState) -> std::io::Result<()> {
             .app_data(web::Data::new(state.clone()))
             .app_data(web::JsonConfig::default().limit(1_048_576))
             .wrap(tracing_actix_web::TracingLogger::default())
+            .wrap(actix_web::middleware::from_fn(trace_middleware))
             .configure(configure)
             .service(web::resource("/docs").route(web::get().to(redirect_to_docs)))
             .service(

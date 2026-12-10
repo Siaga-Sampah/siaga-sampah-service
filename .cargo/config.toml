@@ -1,0 +1,4 @@
+[env]
+# Local development default (docker compose PostgreSQL on 5433).
+# Real environment variables take precedence, so CI can override this.
+DATABASE_URL = "postgres://siaga:siaga@localhost:5433/siaga_sampah"

@@ -2,9 +2,10 @@ use std::sync::Arc;
 
 use anyhow::Context;
 use siaga_sampah_service::{
-    app::{self, AppState},
+    app,
     config::Settings,
-    shared::{db, telemetry},
+    shared::{clock::SystemClock, db, telemetry},
+    state::AppState,
 };
 
 #[actix_web::main]
@@ -27,6 +28,7 @@ async fn main() -> anyhow::Result<()> {
     let state = AppState {
         pool,
         settings: Arc::new(settings),
+        clock: Arc::new(SystemClock),
     };
 
     app::run(state).await.context("HTTP server error")

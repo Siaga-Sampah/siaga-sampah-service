@@ -1,5 +1,12 @@
+pub mod auth;
+pub mod clock;
 pub mod db;
 pub mod error;
 pub mod openapi;
+pub mod pagination;
+pub mod period;
+pub mod qr;
 pub mod response;
+pub mod role;
 pub mod telemetry;
+pub mod trace;

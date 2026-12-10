@@ -121,24 +121,25 @@ Dependency direction: `api → service → domain`, with `repository` implementi
 
 ### Phase 1 — Database schema & migrations
 
-- Forward-only migrations for all 11 ERD tables, audit block, `CHECK`s, partial unique indexes.
-- `CREATE EXTENSION pgcrypto`; seed the four roles.
-- Optional deterministic development seed.
-- `#[sqlx::test]` harness with `sqlx::migrate!`.
+- [x] Forward-only migrations for all 11 ERD tables, audit block, `CHECK`s, partial unique indexes.
+- [x] `CREATE EXTENSION pgcrypto`; seed the four roles.
+- [ ] Optional deterministic development seed (not needed yet).
+- [x] `#[sqlx::test]` harness with schema tests.
 
-**Exit:** migrate from empty DB; per-table insert/select tests pass; ERD indexes exist.
+**Exit (met):** migrate from empty DB; schema tests pass; ERD indexes exist. The full up/down chain was also verified manually on a scratch database.
 
 ---
 
 ### Phase 2 — Shared kernel
 
-- Settings struct, DB pool, response envelopes, `AppError` → stable codes + Indonesian messages.
-- JWT encode/decode, Argon2id hash/verify, role extractor.
-- `trace_id` middleware, request logging, body-size limit.
-- Injectable clock; QR (`<type>:<uuid>`) and period (`YYYY-MM`) parsers.
-- Utoipa composition with Bearer security scheme.
+- [x] Settings struct, DB pool, response envelopes, `AppError` → stable codes + Indonesian messages.
+- [x] JWT encode/decode, Argon2id hash/verify, role extractor.
+- [x] `trace_id` middleware, request logging, body-size limit.
+- [x] Injectable clock; QR (`<type>:<uuid>`) and period (`YYYY-MM`) parsers.
+- [x] Utoipa composition with Bearer security scheme.
+- [x] Validated `PaginationQuery` and `validator` → error `details` mapping.
 
-**Exit:** demo endpoint returns success and error envelopes; unit tests cover parsing and mapping.
+**Exit (met):** health endpoints return success envelopes, error responses use the documented envelope, and 18 unit tests cover JWT, password hashing, parsing, validation, clock, and error mapping.
 
 ---
 
@@ -252,7 +253,7 @@ Dependency direction: `api → service → domain`, with `repository` implementi
 | 4 | Photo upload scope | **Decided**: `*_photo_key` strings only in MVP; presigned uploads later. |
 | 5 | SQLx query mode | **Decided**: real PostgreSQL connections with runtime queries + `sqlx::migrate!`. |
 | 6 | Crate layout | **Decided**: single binary crate with strict modules. |
-| 7 | JWT lifetime / dues tariff | **Open**: 24h (`expires_in: 86400`) is the contract sample; `amount > 0` unless a fixed tariff is approved. |
+| 7 | JWT lifetime / dues tariff | JWT lifetime **decided**: 7 days (`604800s`) for now. Dues tariff **open**: `amount > 0` unless a fixed tariff is approved. |
 | 8 | Extra crates | **Decided**: approved (`uuid`, `chrono`, `dotenvy`, `tracing-actix-web`, `utoipa-swagger-ui`, `sqlx-cli`). |
 
 ---
