@@ -148,9 +148,10 @@ pub async fn update_profile(
     pool: &PgPool,
     identity: &Identity,
     changes: &ProfileChanges,
+    actor: Uuid,
 ) -> Result<(), sqlx::Error> {
     let profile_id = identity.profile_id();
-    let actor = identity.user.id.to_string();
+    let actor = actor.to_string();
 
     match &identity.profile {
         Profile::Admin(_) => {

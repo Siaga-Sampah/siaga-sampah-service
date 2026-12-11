@@ -137,6 +137,7 @@ pub async fn update_me(
             family_count: request.family_count,
             photo_key: request.photo_key,
         },
+        active.user_id(),
     )
     .await?;
 

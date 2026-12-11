@@ -65,7 +65,8 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(web::resource("/health/live").route(web::get().to(health_live)))
         .service(web::resource("/health/ready").route(web::get().to(health_ready)))
         .configure(crate::modules::auth::api::configure)
-        .configure(crate::modules::areas::api::configure);
+        .configure(crate::modules::areas::api::configure)
+        .configure(crate::modules::residents::api::configure);
 }
 
 pub async fn run(state: AppState) -> std::io::Result<()> {

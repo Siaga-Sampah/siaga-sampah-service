@@ -21,7 +21,7 @@
 | **2** | Shared kernel: JWT, Argon2id, role extractor, trace IDs, clock, QR/period parsers, pagination, error mapping, OpenAPI security. | **Completed** |
 | **3** | Identity & authentication: admin login, QR login for 3 roles, `me` read/update, logout, profile completion. | **Completed** |
 | **4** | Areas & QR provisioning: Area CRUD, QR validate/regenerate, Leader/Collector profile provisioning. | **Completed** |
-| **5** | Residents: Leader-side onboarding, `resident:` login QR, list/detail/edit/soft-delete. | **Planned** |
+| **5** | Residents: Leader-side onboarding, `resident:` login QR, list/detail/edit/soft-delete. | **Completed** |
 | **6** | Pickup requests: H-1, 5/day quota, approve/reject, Collector completion. | **Planned** |
 | **7** | Collection scans & storage: `01 Mulai` / `02 Selesai`, photo keys, volume mapping, active scan. | **Planned** |
 | **8** | Dues payments & cash token: submit/upsert, `TUN-YYMM-NNN`, by-token, confirm/reject, receipt. | **Planned** |
@@ -71,11 +71,17 @@
 - Admin-only guards, unique RT address (`409`), and `409` on delete when referenced rows exist.
 - WIB-formatted timestamps in responses; 5 Area integration tests.
 
+### Phase 5 — Residents
+- `residents` module: Leader-side list (sorted by name), detail, create account + profile + `resident:` login QR, edit (name/address/family count/photo key), soft delete.
+- Area-scoped access (`403` outside the Leader's Area, `404` unknown), Leader-only role guard, and profile-completion guard.
+- `409` on delete when pickup/dues/handover rows still reference the resident.
+- 4 Resident integration tests.
+
 ---
 
 ## Next Up
 
-**Phase 5 — Residents**: Leader-side resident onboarding, `resident:` login QR generation, list/detail/edit/soft-delete, and first-login profile completion.
+**Phase 6 — Pickup requests**: H-1 validation, 5-per-day-per-Area quota, Leader approve/reject, Collector Today list and completion.
 
 ## Known Deferred Items
 

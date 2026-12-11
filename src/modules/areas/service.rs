@@ -1,3 +1,4 @@
+use sqlx::PgPool;
 use uuid::Uuid;
 use validator::Validate;
 
@@ -9,7 +10,7 @@ use crate::shared::response::PageMeta;
 use crate::shared::validation::validation_error;
 use crate::state::AppState;
 
-use super::domain::AreaFields;
+use super::domain::{Area, AreaFields};
 use super::dto::{
     AreaCreatedResponse, AreaListResponse, AreaResponse, AreaValidationResponse, CreateAreaRequest,
     ListAreasQuery, UpdateAreaRequest,
@@ -71,6 +72,11 @@ pub async fn get(
         .ok_or(AppError::NotFound)?;
 
     Ok(AreaResponse::from(&area))
+}
+
+/// Read-only lookup for other modules; does not apply admin authorization.
+pub async fn lookup(pool: &PgPool, id: Uuid) -> Result<Option<Area>, AppError> {
+    repository::find_by_id(pool, id).await.map_err(Into::into)
 }
 
 pub async fn validate(

@@ -168,11 +168,11 @@ Dependency direction: `api → service → domain`, with `repository` implementi
 
 ### Phase 5 — Residents
 
-- Leader creates Resident user + profile + `resident:` login QR.
-- List/detail/edit/soft-delete scoped to the Leader's Area.
-- Resident self-service only via `PATCH /v1/auth/me`; `family_count >= 1` when supplied.
+- [x] Leader creates Resident user + profile + `resident:` login QR.
+- [x] List/detail/edit/soft-delete scoped to the Leader's Area.
+- [x] Resident self-service only via `PATCH /v1/auth/me`; `family_count >= 1` when supplied.
 
-**Exit:** first-login completion and cross-Area denial tested.
+**Exit (met):** 4 Resident integration tests cover onboarding/CRUD, first-login completion, cross-Area denial, Leader-only access, validation, and referenced deletes.
 
 ---
 

@@ -17,6 +17,10 @@ use crate::modules::auth::dto::{
     CollectorProfileResponse, LeaderProfileResponse, ProfileResponse, QrLoginData, QrLoginRequest,
     QrLoginResponse, ResidentProfileResponse, UpdateProfileRequest, UserEnvelope, UserResponse,
 };
+use crate::modules::residents::dto::{
+    CreateResidentRequest, ListResidentsQuery, ResidentEnvelope, ResidentListResponse,
+    ResidentResponse, UpdateResidentRequest,
+};
 use crate::shared::error::ErrorEnvelope;
 use crate::shared::pagination::PaginationQuery;
 use crate::shared::role::Role;
@@ -54,7 +58,12 @@ impl Modify for SecurityAddon {
         crate::modules::areas::api::create_area,
         crate::modules::areas::api::update_area,
         crate::modules::areas::api::delete_area,
-        crate::modules::areas::api::regenerate_area_qr
+        crate::modules::areas::api::regenerate_area_qr,
+        crate::modules::residents::api::list_residents,
+        crate::modules::residents::api::get_resident,
+        crate::modules::residents::api::create_resident,
+        crate::modules::residents::api::update_resident,
+        crate::modules::residents::api::delete_resident
     ),
     components(schemas(
         HealthStatus,
@@ -85,7 +94,13 @@ impl Modify for SecurityAddon {
         AreaCreatedResponse,
         AreaCreatedEnvelope,
         AreaValidationResponse,
-        AreaValidationEnvelope
+        AreaValidationEnvelope,
+        ListResidentsQuery,
+        CreateResidentRequest,
+        UpdateResidentRequest,
+        ResidentResponse,
+        ResidentEnvelope,
+        ResidentListResponse
     )),
     modifiers(&SecurityAddon),
     tags(

@@ -31,6 +31,7 @@ pub async fn update_profile(
     pool: &PgPool,
     identity: &Identity,
     update: ProfileUpdate,
+    actor: Uuid,
 ) -> Result<Identity, AppError> {
     let changes = normalize(identity, update)?;
 
@@ -38,7 +39,7 @@ pub async fn update_profile(
         return Ok(identity.clone());
     }
 
-    repository::update_profile(pool, identity, &changes).await?;
+    repository::update_profile(pool, identity, &changes, actor).await?;
 
     repository::find_by_id(pool, identity.user.id)
         .await?
@@ -139,6 +140,13 @@ pub async fn provision_area_staff(
         leader_login_qr_id,
         collector_login_qr_id,
     })
+}
+
+/// Resolves a seeded role id or fails loudly if the role seed is missing.
+pub async fn find_role_id(conn: &mut PgConnection, code: &str) -> Result<Uuid, AppError> {
+    repository::find_role_id(&mut *conn, code)
+        .await?
+        .ok_or_else(|| AppError::Unexpected(anyhow::anyhow!("role seed is missing: {code}")))
 }
 
 #[cfg(test)]
