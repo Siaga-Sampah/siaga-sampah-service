@@ -118,7 +118,7 @@
 ## Platform Integration (Neon)
 
 - Neon project `square-rice-65543452` linked; the long-lived `staging` branch has PostgreSQL plus the `uploads` object-storage bucket.
-- Environments: `local` (`.env`, local PostgreSQL), `staging` (`.env.staging`, Neon), `production` (not configured).
+- Environments: `local` (`.env.local`, local PostgreSQL), `staging` (`.env.staging`, Neon), `production` (not configured).
 - Rust storage client (`aws-sdk-s3`, path-style), `GET /health/storage`, and `examples/storage_smoke.rs`.
 - Media API: `POST /v1/medias` (JPG/JPEG/PNG, max 2 MB) and `GET /v1/medias/{key}`; the database stores keys, while API responses return full URLs.
 

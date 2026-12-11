@@ -48,10 +48,10 @@ PostgreSQL listens on `localhost:5433` (`siaga` / `siaga`, database `siaga_sampa
 ### 2. Configure
 
 ```bash
-cp .env.example .env
+cp .env.example .env.local
 ```
 
-`.env` is git-ignored and already matches the Compose ports.
+`.env.local` is git-ignored and already matches the Compose ports.
 
 ### 3. Run
 
@@ -85,18 +85,18 @@ cargo test --all-targets --all-features
 
 | Environment | Env file | Database | Status |
 | :--- | :--- | :--- | :--- |
-| `local` | `.env` | PostgreSQL from `docker compose` (port 5433) | Active |
+| `local` | `.env.local` | PostgreSQL from `docker compose` (port 5433) | Active |
 | `staging` | `.env.staging` | Neon project `square-rice-65543452`, branch `staging` | Active |
 | `production` | `.env.production` | Neon production branch | Not configured yet |
 
 `APP_ENV` selects the env file (default `local`):
 
 ```bash
-cargo run                    # local: loads .env
+cargo run                    # local: loads .env.local
 APP_ENV=staging cargo run     # staging: loads .env.staging
 ```
 
-Every `.env*` file except `.env.example` is git-ignored. Never commit connection strings, passwords, or API keys.
+Every `.env*` file except `.env.example` is git-ignored. There is no shared `.env`: `APP_ENV` decides which file is read. Never commit connection strings, passwords, or API keys.
 
 ## Object storage
 

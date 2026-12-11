@@ -43,15 +43,11 @@ async fn main() -> anyhow::Result<()> {
     app::run(state).await.context("HTTP server error")
 }
 
-/// Loads `.env` for local, or `.env.<APP_ENV>` for staging/production.
+/// Loads `.env.<APP_ENV>` (default `local` → `.env.local`).
 /// Real process environment variables always win over file values.
 fn load_environment() {
     let environment = std::env::var("APP_ENV").unwrap_or_else(|_| "local".to_owned());
-    let env_file = if environment == "local" {
-        ".env".to_owned()
-    } else {
-        format!(".env.{environment}")
-    };
+    let env_file = format!(".env.{environment}");
 
     match dotenvy::from_filename(&env_file) {
         Ok(_) => {}
