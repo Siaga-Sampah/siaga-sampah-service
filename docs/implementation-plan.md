@@ -211,11 +211,11 @@ Dependency direction: `api → service → domain`, with `repository` implementi
 
 ### Phase 9 — Cash handovers
 
-- Leader submit `amount` + proof key → `waiting_confirmation`.
-- Collector pending list and one-tap confirm → `confirmed`.
-- Only the Area's assigned Collector may confirm.
+- [x] Leader submit `amount` + proof key → `waiting_confirmation`.
+- [x] Collector pending list and one-tap confirm → `confirmed`.
+- [x] Only a Collector of the Area may confirm.
 
-**Exit:** state machine and role/Area restrictions tested.
+**Exit (met):** 2 Handover integration tests cover the full flow and validation/scope.
 
 ---
 

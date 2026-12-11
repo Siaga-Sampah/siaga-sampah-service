@@ -69,7 +69,8 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         .configure(crate::modules::residents::api::configure)
         .configure(crate::modules::pickups::api::configure)
         .configure(crate::modules::collections::api::configure)
-        .configure(crate::modules::payments::api::configure);
+        .configure(crate::modules::payments::api::configure)
+        .configure(crate::modules::handovers::api::configure);
 }
 
 pub async fn run(state: AppState) -> std::io::Result<()> {

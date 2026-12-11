@@ -25,7 +25,7 @@
 | **6** | Pickup requests: H-1, 5/day quota, approve/reject, Collector completion. | **Completed** |
 | **7** | Collection scans & storage: `01 Mulai` / `02 Selesai`, photo keys, volume mapping, active scan. | **Completed** |
 | **8** | Dues payments & cash token: submit/upsert, `TUN-YYMM-NNN`, by-token, confirm/reject, receipt. | **Completed** |
-| **9** | Cash handovers: Leader deposit + proof, Collector pending list and confirmation. | **Planned** |
+| **9** | Cash handovers: Leader deposit + proof, Collector pending list and confirmation. | **Completed** |
 | **10** | Analytics: monthly snapshot, per-RT and cross-RT scopes. | **Planned** |
 | **11** | Hardening & delivery: contract tests, authorization matrix, end-to-end flow, Dockerfile, deployment. | **Planned** |
 
@@ -96,11 +96,17 @@
 - State machine `unpaid → pending → paid | rejected`, with re-submit after rejection using a new token.
 - 4 Payment integration tests, including parallel token generation.
 
+### Phase 9 — Cash handovers
+- `handovers` module: Leader deposit submission (amount + proof key), Area history, Collector pending banner, one-tap confirmation.
+- Recipient must be an active Collector in the Leader's Area; Collector confirmation is Area-scoped.
+- State machine `waiting_confirmation → confirmed`; no reject/undo in MVP.
+- 2 Handover integration tests covering the flow and validation/scope.
+
 ---
 
 ## Next Up
 
-**Phase 9 — Cash handovers**: Leader deposit submission with photo proof, Collector pending list, and one-tap confirmation.
+**Phase 10 — Analytics**: unified monthly snapshot for Admin (all RTs or one) and Leader/Collector (own Area).
 
 ## Known Deferred Items
 

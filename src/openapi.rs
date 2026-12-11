@@ -23,6 +23,11 @@ use crate::modules::collections::dto::{
     CollectionScanListResponse, CollectionScanResponse, CompleteCollectionScanRequest,
     ListCollectionScansQuery, StartCollectionScanRequest,
 };
+use crate::modules::handovers::domain::HandoverStatus;
+use crate::modules::handovers::dto::{
+    CreateHandoverRequest, HandoverEnvelope, HandoverListResponse, HandoverResponse,
+    ListHandoversQuery, PendingHandoverEnvelope, PendingHandoversQuery,
+};
 use crate::modules::payments::domain::{PaymentMethod, PaymentStatus};
 use crate::modules::payments::dto::{
     ByTokenQuery, ListPaymentsQuery, MinePaymentsQuery, PaymentEnvelope, PaymentListResponse,
@@ -101,7 +106,11 @@ impl Modify for SecurityAddon {
         crate::modules::payments::api::submit_payment,
         crate::modules::payments::api::confirm_payment,
         crate::modules::payments::api::reject_payment,
-        crate::modules::payments::api::payment_receipt
+        crate::modules::payments::api::payment_receipt,
+        crate::modules::handovers::api::list_handovers,
+        crate::modules::handovers::api::pending_handovers,
+        crate::modules::handovers::api::submit_handover,
+        crate::modules::handovers::api::confirm_handover
     ),
     components(schemas(
         HealthStatus,
@@ -174,7 +183,15 @@ impl Modify for SecurityAddon {
         PaymentEnvelope,
         PaymentListResponse,
         ReceiptResponse,
-        ReceiptEnvelope
+        ReceiptEnvelope,
+        HandoverStatus,
+        ListHandoversQuery,
+        PendingHandoversQuery,
+        CreateHandoverRequest,
+        HandoverResponse,
+        HandoverEnvelope,
+        PendingHandoverEnvelope,
+        HandoverListResponse
     )),
     modifiers(&SecurityAddon),
     tags(
