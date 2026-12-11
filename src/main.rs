@@ -10,7 +10,7 @@ use siaga_sampah_service::{
 
 #[actix_web::main]
 async fn main() -> anyhow::Result<()> {
-    dotenvy::dotenv().ok();
+    load_environment();
 
     let settings = Settings::load().context("failed to load configuration")?;
     telemetry::init(&settings.app_log_level);
@@ -32,4 +32,21 @@ async fn main() -> anyhow::Result<()> {
     };
 
     app::run(state).await.context("HTTP server error")
+}
+
+/// Loads `.env` for local, or `.env.<APP_ENV>` for staging/production.
+/// Real process environment variables always win over file values.
+fn load_environment() {
+    let environment = std::env::var("APP_ENV").unwrap_or_else(|_| "local".to_owned());
+    let env_file = if environment == "local" {
+        ".env".to_owned()
+    } else {
+        format!(".env.{environment}")
+    };
+
+    match dotenvy::from_filename(&env_file) {
+        Ok(_) => {}
+        Err(dotenvy::Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => eprintln!("warning: failed to load {env_file}: {error}"),
+    }
 }

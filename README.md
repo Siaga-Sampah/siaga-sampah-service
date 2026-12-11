@@ -465,6 +465,23 @@ cp .env.example .env
 
 Never commit real secrets.
 
+### Environments
+
+| Environment | Env file | Database | Status |
+| :--- | :--- | :--- | :--- |
+| `local` | `.env` | PostgreSQL from `docker compose` (port 5433) | Active |
+| `staging` | `.env.staging` | Neon project `square-rice-65543452`, branch `staging` | Active |
+| `production` | `.env.production` | Neon production branch | Not configured yet |
+
+The environment is selected with `APP_ENV` (default `local`):
+
+```bash
+cargo run                    # local: loads .env
+APP_ENV=staging cargo run     # staging: loads .env.staging
+```
+
+Every `.env*` file except `.env.example` is git-ignored. Never commit connection strings, passwords, or API keys.
+
 ### 3. Run
 
 ```bash
