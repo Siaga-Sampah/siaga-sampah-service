@@ -50,7 +50,10 @@ pub async fn list(
     };
 
     Ok(ResidentListResponse {
-        data: residents.iter().map(ResidentResponse::from).collect(),
+        data: residents
+            .iter()
+            .map(|resident| ResidentResponse::from_resident(resident, &state.media))
+            .collect(),
         meta: PageMeta {
             page: pagination.page,
             per_page: pagination.per_page,
@@ -72,7 +75,7 @@ pub async fn get(
         .ok_or(AppError::NotFound)?;
     active.require_area(resident.area_id)?;
 
-    Ok(ResidentResponse::from(&resident))
+    Ok(ResidentResponse::from_resident(&resident, &state.media))
 }
 
 pub async fn create(
@@ -95,7 +98,7 @@ pub async fn create(
 
     tx.commit().await?;
 
-    Ok(ResidentResponse::from(&resident))
+    Ok(ResidentResponse::from_resident(&resident, &state.media))
 }
 
 pub async fn update(
@@ -115,6 +118,15 @@ pub async fn update(
         .await?
         .ok_or(AppError::NotFound)?;
 
+    let photo_key = request
+        .photo_key
+        .map(|value| {
+            value
+                .map(|url| state.media.storage_key("photo_key", &url))
+                .transpose()
+        })
+        .transpose()?;
+
     identity_service::update_profile(
         &state.pool,
         &identity,
@@ -122,7 +134,7 @@ pub async fn update(
             name: request.name,
             address: request.address,
             family_count: request.family_count,
-            photo_key: request.photo_key,
+            photo_key,
         },
         active.user_id(),
     )
@@ -132,7 +144,7 @@ pub async fn update(
         .await?
         .ok_or(AppError::NotFound)?;
 
-    Ok(ResidentResponse::from(&updated))
+    Ok(ResidentResponse::from_resident(&updated, &state.media))
 }
 
 pub async fn delete(state: &AppState, active: &ActiveUser, user_id: Uuid) -> Result<(), AppError> {

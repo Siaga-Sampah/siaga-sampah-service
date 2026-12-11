@@ -7,7 +7,7 @@ use crate::shared::error::AppError;
 use crate::shared::qr::{QrPayload, QrType};
 use crate::shared::response::PageMeta;
 use crate::shared::role::Role;
-use crate::shared::validation::{validate_storage_key, validation_error};
+use crate::shared::validation::validation_error;
 use crate::state::AppState;
 
 use super::domain::CollectionStatus;
@@ -42,7 +42,10 @@ pub async fn list(
     .await?;
 
     Ok(CollectionScanListResponse {
-        data: scans.iter().map(CollectionScanResponse::from).collect(),
+        data: scans
+            .iter()
+            .map(|scan| CollectionScanResponse::from_scan(scan, &state.media))
+            .collect(),
         meta: PageMeta::new(pagination.page, pagination.per_page, total as u64),
     })
 }
@@ -58,7 +61,9 @@ pub async fn active(
     let scan = repository::find_active(&state.pool, active.user_id(), area_id).await?;
 
     Ok(ActiveCollectionScanEnvelope {
-        data: scan.as_ref().map(CollectionScanResponse::from),
+        data: scan
+            .as_ref()
+            .map(|scan| CollectionScanResponse::from_scan(scan, &state.media)),
     })
 }
 
@@ -75,7 +80,9 @@ pub async fn start(
     active.require_area(area.id)?;
     validate_area_qr(request.area_qr_code.as_deref(), area.area_qr_id)?;
 
-    let photo_key = validate_storage_key("start_photo_key", &request.start_photo_key)?;
+    let photo_key = state
+        .media
+        .storage_key("start_photo_key", &request.start_photo_key)?;
     let actor = active.user_id().to_string();
     let mut conn = state.pool.acquire().await?;
 
@@ -83,7 +90,7 @@ pub async fn start(
         .await
         .map_err(map_scan_write_error)?;
 
-    Ok(CollectionScanResponse::from(&scan))
+    Ok(CollectionScanResponse::from_scan(&scan, &state.media))
 }
 
 pub async fn complete(
@@ -115,7 +122,9 @@ pub async fn complete(
             .ok_or(AppError::NotFound)?;
         validate_area_qr(request.area_qr_code.as_deref(), area.area_qr_id)?;
     }
-    let photo_key = validate_storage_key("completion_photo_key", &request.completion_photo_key)?;
+    let photo_key = state
+        .media
+        .storage_key("completion_photo_key", &request.completion_photo_key)?;
 
     if let Some(volume) = request.volume_liters
         && volume <= 0
@@ -146,7 +155,7 @@ pub async fn complete(
         message: "Proses pengambilan sampah sudah selesai.".to_owned(),
     })?;
 
-    Ok(CollectionScanResponse::from(&updated))
+    Ok(CollectionScanResponse::from_scan(&updated, &state.media))
 }
 
 fn require_collector(active: &ActiveUser) -> Result<(), AppError> {

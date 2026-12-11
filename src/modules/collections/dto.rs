@@ -8,6 +8,7 @@ use crate::modules::collections::domain::{
     CollectionScan, CollectionStatus, EstimatedVolume, WasteCategory,
 };
 use crate::shared::clock::to_wib;
+use crate::shared::media::MediaUrl;
 use crate::shared::response::PageMeta;
 
 #[derive(Debug, Deserialize, Validate, ToSchema)]
@@ -68,16 +69,19 @@ pub struct CollectionScanResponse {
     pub status: CollectionStatus,
 }
 
-impl From<&CollectionScan> for CollectionScanResponse {
-    fn from(scan: &CollectionScan) -> Self {
+impl CollectionScanResponse {
+    pub fn from_scan(scan: &CollectionScan, media: &MediaUrl) -> Self {
         Self {
             id: scan.id,
             area_id: scan.area_id,
             user_id: scan.user_id,
             started_at: to_wib(scan.started_at),
-            start_photo_key: scan.start_photo_key.clone(),
+            start_photo_key: media.public_url(&scan.start_photo_key),
             completed_at: scan.completed_at.map(to_wib),
-            completion_photo_key: scan.completion_photo_key.clone(),
+            completion_photo_key: scan
+                .completion_photo_key
+                .as_deref()
+                .map(|key| media.public_url(key)),
             estimated_volume: scan.estimated_volume,
             volume_liters: scan.volume_liters,
             dominant_category: scan.dominant_category,

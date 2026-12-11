@@ -7,7 +7,6 @@ use crate::modules::identity::service as identity_service;
 use crate::shared::error::AppError;
 use crate::shared::response::PageMeta;
 use crate::shared::role::Role;
-use crate::shared::validation::validate_storage_key;
 use crate::state::AppState;
 
 use super::domain::HandoverStatus;
@@ -40,7 +39,10 @@ pub async fn list(
     .await?;
 
     Ok(HandoverListResponse {
-        data: handovers.iter().map(HandoverResponse::from).collect(),
+        data: handovers
+            .iter()
+            .map(|handover| HandoverResponse::from_handover(handover, &state.media))
+            .collect(),
         meta: PageMeta::new(query.page, query.per_page, total as u64),
     })
 }
@@ -56,7 +58,9 @@ pub async fn pending(
     let handover = repository::find_pending(&state.pool, query.area_id).await?;
 
     Ok(PendingHandoverEnvelope {
-        data: handover.as_ref().map(HandoverResponse::from),
+        data: handover
+            .as_ref()
+            .map(|handover| HandoverResponse::from_handover(handover, &state.media)),
     })
 }
 
@@ -78,7 +82,9 @@ pub async fn submit(
             "Nominal harus lebih dari 0.",
         ));
     }
-    let proof_photo_key = validate_storage_key("proof_photo_key", &request.proof_photo_key)?;
+    let proof_photo_key = state
+        .media
+        .storage_key("proof_photo_key", &request.proof_photo_key)?;
 
     let recipient = identity_service::find_by_id(&state.pool, request.recipient_id).await?;
     let valid_recipient = recipient.as_ref().is_some_and(|identity| {
@@ -103,7 +109,7 @@ pub async fn submit(
     )
     .await?;
 
-    Ok(HandoverResponse::from(&handover))
+    Ok(HandoverResponse::from_handover(&handover, &state.media))
 }
 
 pub async fn confirm(
@@ -128,7 +134,7 @@ pub async fn confirm(
         .await?
         .ok_or_else(already_confirmed)?;
 
-    Ok(HandoverResponse::from(&updated))
+    Ok(HandoverResponse::from_handover(&updated, &state.media))
 }
 
 fn already_confirmed() -> AppError {

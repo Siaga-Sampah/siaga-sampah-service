@@ -2,6 +2,7 @@ pub mod auth;
 pub mod clock;
 pub mod db;
 pub mod error;
+pub mod media;
 pub mod pagination;
 pub mod patch;
 pub mod period;

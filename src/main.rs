@@ -4,7 +4,7 @@ use anyhow::Context;
 use siaga_sampah_service::{
     app,
     config::Settings,
-    shared::{clock::SystemClock, db, telemetry},
+    shared::{clock::SystemClock, db, media::MediaUrl, telemetry},
     state::AppState,
     storage::ObjectStorage,
 };
@@ -26,11 +26,16 @@ async fn main() -> anyhow::Result<()> {
             .context("failed to run database migrations")?;
     }
 
+    let storage = settings.storage().map(|storage| {
+        Arc::new(ObjectStorage::new(&storage))
+            as Arc<dyn siaga_sampah_service::storage::ObjectStore>
+    });
+    let media = MediaUrl::from_settings(&settings);
+
     let state = AppState {
         pool,
-        storage: settings
-            .storage()
-            .map(|storage| Arc::new(ObjectStorage::new(&storage))),
+        storage,
+        media,
         settings: Arc::new(settings),
         clock: Arc::new(SystemClock),
     };

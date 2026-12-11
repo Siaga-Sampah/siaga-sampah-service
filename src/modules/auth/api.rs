@@ -77,9 +77,12 @@ pub async fn qr_login(
         (status = 403, description = "Inactive account", body = ErrorEnvelope)
     )
 )]
-pub async fn get_me(active: ActiveUser) -> Result<web::Json<UserEnvelope>, AppError> {
+pub async fn get_me(
+    state: web::Data<AppState>,
+    active: ActiveUser,
+) -> Result<web::Json<UserEnvelope>, AppError> {
     Ok(web::Json(UserEnvelope {
-        data: service::get_me(&active),
+        data: service::get_me(&active, &state.media),
     }))
 }
 

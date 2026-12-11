@@ -6,6 +6,7 @@ use validator::Validate;
 
 use crate::modules::handovers::domain::{CashHandover, HandoverStatus};
 use crate::shared::clock::to_wib;
+use crate::shared::media::MediaUrl;
 use crate::shared::response::PageMeta;
 
 #[derive(Debug, Deserialize, Validate, ToSchema)]
@@ -46,15 +47,15 @@ pub struct HandoverResponse {
     pub confirmed_at: Option<DateTime<FixedOffset>>,
 }
 
-impl From<&CashHandover> for HandoverResponse {
-    fn from(handover: &CashHandover) -> Self {
+impl HandoverResponse {
+    pub fn from_handover(handover: &CashHandover, media: &MediaUrl) -> Self {
         Self {
             id: handover.id,
             area_id: handover.area_id,
             giver_id: handover.giver_id,
             recipient_id: handover.recipient_id,
             amount: handover.amount,
-            proof_photo_key: handover.proof_photo_key.clone(),
+            proof_photo_key: media.public_url(&handover.proof_photo_key),
             status: handover.status,
             submitted_at: to_wib(handover.submitted_at),
             confirmed_at: handover.confirmed_at.map(to_wib),

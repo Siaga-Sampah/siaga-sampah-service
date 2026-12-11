@@ -1,3 +1,4 @@
+use async_trait::async_trait;
 use aws_sdk_s3::{
     Client,
     config::{BehaviorVersion, Credentials, Region},
@@ -7,8 +8,17 @@ use aws_sdk_s3::{
 use crate::config::StorageSettings;
 use crate::shared::error::AppError;
 
+/// Object-storage operations used by the service. Tests provide an in-memory implementation.
+#[async_trait]
+pub trait ObjectStore: Send + Sync {
+    fn bucket(&self) -> &str;
+    async fn health(&self) -> Result<(), AppError>;
+    async fn put(&self, key: &str, body: Vec<u8>, content_type: &str) -> Result<(), AppError>;
+    async fn get(&self, key: &str) -> Result<Vec<u8>, AppError>;
+    async fn list(&self, prefix: &str) -> Result<Vec<String>, AppError>;
+}
+
 /// Thin S3-compatible client used for Photo proof objects.
-#[derive(Clone)]
 pub struct ObjectStorage {
     client: Client,
     bucket: String,
@@ -37,12 +47,15 @@ impl ObjectStorage {
             bucket: settings.bucket.clone(),
         }
     }
+}
 
-    pub fn bucket(&self) -> &str {
+#[async_trait]
+impl ObjectStore for ObjectStorage {
+    fn bucket(&self) -> &str {
         &self.bucket
     }
 
-    pub async fn health(&self) -> Result<(), AppError> {
+    async fn health(&self) -> Result<(), AppError> {
         self.client
             .head_bucket()
             .bucket(&self.bucket)
@@ -52,7 +65,7 @@ impl ObjectStorage {
         Ok(())
     }
 
-    pub async fn put(&self, key: &str, body: Vec<u8>, content_type: &str) -> Result<(), AppError> {
+    async fn put(&self, key: &str, body: Vec<u8>, content_type: &str) -> Result<(), AppError> {
         self.client
             .put_object()
             .bucket(&self.bucket)
@@ -65,7 +78,7 @@ impl ObjectStorage {
         Ok(())
     }
 
-    pub async fn get(&self, key: &str) -> Result<Vec<u8>, AppError> {
+    async fn get(&self, key: &str) -> Result<Vec<u8>, AppError> {
         let output = self
             .client
             .get_object()
@@ -79,7 +92,7 @@ impl ObjectStorage {
         Ok(bytes.into_bytes().to_vec())
     }
 
-    pub async fn list(&self, prefix: &str) -> Result<Vec<String>, AppError> {
+    async fn list(&self, prefix: &str) -> Result<Vec<String>, AppError> {
         let output = self
             .client
             .list_objects_v2()

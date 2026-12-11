@@ -1,4 +1,7 @@
-use siaga_sampah_service::{config::Settings, storage::ObjectStorage};
+use siaga_sampah_service::{
+    config::Settings,
+    storage::{ObjectStorage, ObjectStore},
+};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {

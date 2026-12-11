@@ -123,7 +123,10 @@ async fn resident_onboarding_and_crud_flow(pool: PgPool) {
     let body: Value = test::read_body_json(response).await;
     assert_eq!(body["data"]["name"], "Budi Santoso");
     assert_eq!(body["data"]["family_count"], 4);
-    assert_eq!(body["data"]["photo_key"], "avatar-budi.png");
+    assert_eq!(
+        body["data"]["photo_key"],
+        "http://127.0.0.1:8080/v1/medias/avatar-budi.png"
+    );
 
     let request = test::TestRequest::get()
         .uri(&format!("/v1/residents?area_id={area_id}&search=Budi"))

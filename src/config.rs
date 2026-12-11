@@ -14,6 +14,8 @@ pub struct Settings {
     pub app_log_level: String,
     #[serde(default = "default_timezone")]
     pub app_timezone: String,
+    /// Base URL clients use to reach this API (used to build media URLs).
+    pub public_base_url: Option<String>,
 
     pub database_url: String,
     #[serde(default = "default_max_connections")]

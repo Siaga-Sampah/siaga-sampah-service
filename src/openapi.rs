@@ -31,6 +31,7 @@ use crate::modules::handovers::dto::{
     CreateHandoverRequest, HandoverEnvelope, HandoverListResponse, HandoverResponse,
     ListHandoversQuery, PendingHandoverEnvelope, PendingHandoversQuery,
 };
+use crate::modules::media::dto::{MediaEnvelope, MediaResponse, MediaUploadRequest};
 use crate::modules::payments::domain::{PaymentMethod, PaymentStatus};
 use crate::modules::payments::dto::{
     ByTokenQuery, ListPaymentsQuery, MinePaymentsQuery, PaymentEnvelope, PaymentListResponse,
@@ -115,7 +116,9 @@ impl Modify for SecurityAddon {
         crate::modules::handovers::api::pending_handovers,
         crate::modules::handovers::api::submit_handover,
         crate::modules::handovers::api::confirm_handover,
-        crate::modules::analytics::api::get_analytics
+        crate::modules::analytics::api::get_analytics,
+        crate::modules::media::api::upload_media,
+        crate::modules::media::api::download_media
     ),
     components(schemas(
         HealthStatus,
@@ -202,7 +205,10 @@ impl Modify for SecurityAddon {
         AnalyticsResponse,
         AnalyticsEnvelope,
         TrendPoint,
-        AreaBreakdown
+        AreaBreakdown,
+        MediaUploadRequest,
+        MediaResponse,
+        MediaEnvelope
     )),
     modifiers(&SecurityAddon),
     tags(
@@ -214,7 +220,8 @@ impl Modify for SecurityAddon {
         (name = "collection-scans", description = "Routine collection scans"),
         (name = "dues-payments", description = "Monthly sanitation dues"),
         (name = "cash-handovers", description = "Cash deposit handovers"),
-        (name = "analytics", description = "Operational and financial snapshots")
+        (name = "analytics", description = "Operational and financial snapshots"),
+        (name = "medias", description = "Shared media upload and download")
     )
 )]
 pub struct ApiDoc;

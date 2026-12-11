@@ -68,7 +68,7 @@ pub async fn admin_login(
     let (access_token, expires_in) = issue_token(state, &identity)?;
 
     Ok(AdminLoginData {
-        user: UserResponse::from(&identity),
+        user: UserResponse::from_identity(&identity, &state.media),
         access_token,
         token_type: "Bearer".to_owned(),
         expires_in,
@@ -111,7 +111,7 @@ pub async fn qr_login(state: &AppState, request: QrLoginRequest) -> Result<QrLog
     let (access_token, expires_in) = issue_token(state, &identity)?;
 
     Ok(QrLoginData {
-        user: UserResponse::from(&identity),
+        user: UserResponse::from_identity(&identity, &state.media),
         is_new_user,
         access_token,
         token_type: "Bearer".to_owned(),
@@ -119,8 +119,8 @@ pub async fn qr_login(state: &AppState, request: QrLoginRequest) -> Result<QrLog
     })
 }
 
-pub fn get_me(active: &ActiveUser) -> UserResponse {
-    UserResponse::from(&active.identity)
+pub fn get_me(active: &ActiveUser, media: &crate::shared::media::MediaUrl) -> UserResponse {
+    UserResponse::from_identity(&active.identity, media)
 }
 
 pub async fn update_me(
@@ -128,6 +128,15 @@ pub async fn update_me(
     active: &ActiveUser,
     request: UpdateProfileRequest,
 ) -> Result<UserResponse, AppError> {
+    let photo_key = request
+        .photo_key
+        .map(|value| {
+            value
+                .map(|url| state.media.storage_key("photo_key", &url))
+                .transpose()
+        })
+        .transpose()?;
+
     let identity = identity_service::update_profile(
         &state.pool,
         &active.identity,
@@ -135,13 +144,13 @@ pub async fn update_me(
             name: request.name,
             address: request.address,
             family_count: request.family_count,
-            photo_key: request.photo_key,
+            photo_key,
         },
         active.user_id(),
     )
     .await?;
 
-    Ok(UserResponse::from(&identity))
+    Ok(UserResponse::from_identity(&identity, &state.media))
 }
 
 fn issue_token(state: &AppState, identity: &Identity) -> Result<(String, i64), AppError> {

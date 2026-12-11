@@ -4,6 +4,7 @@ use uuid::Uuid;
 use validator::Validate;
 
 use crate::modules::identity::domain::{Identity, Profile};
+use crate::shared::media::MediaUrl;
 use crate::shared::patch::double_option;
 use crate::shared::role::Role;
 
@@ -131,16 +132,17 @@ pub struct UserEnvelope {
     pub data: UserResponse,
 }
 
-impl From<&Identity> for UserResponse {
-    fn from(identity: &Identity) -> Self {
+impl UserResponse {
+    pub fn from_identity(identity: &Identity, media: &MediaUrl) -> Self {
         let user_id = identity.user.id;
+        let photo_url = |key: &Option<String>| key.as_deref().map(|key| media.public_url(key));
 
         let profile = match &identity.profile {
             Profile::Admin(profile) => ProfileResponse::Admin(AdminProfileResponse {
                 id: profile.id,
                 user_id,
                 name: profile.name.clone(),
-                photo_key: profile.photo_key.clone(),
+                photo_key: photo_url(&profile.photo_key),
             }),
             Profile::Leader(profile) => ProfileResponse::Leader(LeaderProfileResponse {
                 id: profile.id,
@@ -148,7 +150,7 @@ impl From<&Identity> for UserResponse {
                 area_id: profile.area_id,
                 login_qr_id: profile.login_qr_id,
                 name: profile.name.clone(),
-                photo_key: profile.photo_key.clone(),
+                photo_key: photo_url(&profile.photo_key),
             }),
             Profile::Resident(profile) => ProfileResponse::Resident(ResidentProfileResponse {
                 id: profile.id,
@@ -156,7 +158,7 @@ impl From<&Identity> for UserResponse {
                 area_id: profile.area_id,
                 login_qr_id: profile.login_qr_id,
                 name: profile.name.clone(),
-                photo_key: profile.photo_key.clone(),
+                photo_key: photo_url(&profile.photo_key),
                 address: profile.address.clone(),
                 family_count: profile.family_count,
             }),
@@ -166,7 +168,7 @@ impl From<&Identity> for UserResponse {
                 area_id: profile.area_id,
                 login_qr_id: profile.login_qr_id,
                 name: profile.name.clone(),
-                photo_key: profile.photo_key.clone(),
+                photo_key: photo_url(&profile.photo_key),
             }),
         };
 

@@ -107,7 +107,8 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         .configure(crate::modules::collections::api::configure)
         .configure(crate::modules::payments::api::configure)
         .configure(crate::modules::handovers::api::configure)
-        .configure(crate::modules::analytics::api::configure);
+        .configure(crate::modules::analytics::api::configure)
+        .configure(crate::modules::media::api::configure);
 }
 
 pub async fn run(state: AppState) -> std::io::Result<()> {
@@ -119,6 +120,7 @@ pub async fn run(state: AppState) -> std::io::Result<()> {
             .app_data(web::Data::new(state.clone()))
             .app_data(json_config())
             .app_data(query_config())
+            .app_data(payload_config())
             .wrap(tracing_actix_web::TracingLogger::default())
             .wrap(actix_web::middleware::from_fn(trace_middleware))
             .configure(configure)
@@ -158,4 +160,9 @@ pub fn query_config() -> web::QueryConfig {
         }
         .into()
     })
+}
+
+pub fn payload_config() -> web::PayloadConfig {
+    // Multipart overhead on top of the 2 MB media limit.
+    web::PayloadConfig::new(3 * 1024 * 1024)
 }

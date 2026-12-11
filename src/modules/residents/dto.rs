@@ -6,6 +6,7 @@ use validator::Validate;
 
 use crate::modules::residents::domain::Resident;
 use crate::shared::clock::to_wib;
+use crate::shared::media::MediaUrl;
 use crate::shared::pagination::PaginationQuery;
 use crate::shared::patch::double_option;
 use crate::shared::response::PageMeta;
@@ -65,15 +66,18 @@ pub struct ResidentResponse {
     pub created_at: DateTime<FixedOffset>,
 }
 
-impl From<&Resident> for ResidentResponse {
-    fn from(resident: &Resident) -> Self {
+impl ResidentResponse {
+    pub fn from_resident(resident: &Resident, media: &MediaUrl) -> Self {
         Self {
             id: resident.id,
             user_id: resident.user_id,
             area_id: resident.area_id,
             login_qr: format!("resident:{}", resident.login_qr_id),
             name: resident.name.clone(),
-            photo_key: resident.photo_key.clone(),
+            photo_key: resident
+                .photo_key
+                .as_deref()
+                .map(|key| media.public_url(key)),
             address: resident.address.clone(),
             family_count: resident.family_count,
             created_at: to_wib(resident.created_at),
