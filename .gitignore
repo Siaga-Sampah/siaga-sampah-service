@@ -8,6 +8,10 @@
 .env.*
 !.env.example
 
+# Neon CLI local state
+.neon
+.neon/
+
 # Local databases & logs (SQLite, Diesel, SQLx, server logs)
 *.db
 *.db-shm
@@ -30,3 +34,4 @@ dist/
 Thumbs.db
 
 Cargo.lock
+package-lock.json
