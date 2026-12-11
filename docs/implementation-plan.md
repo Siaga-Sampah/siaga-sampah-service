@@ -200,12 +200,12 @@ Dependency direction: `api → service → domain`, with `repository` implementi
 
 ### Phase 8 — Dues payments & cash token
 
-- Resident submit/upsert per period; unique `TUN-YYMM-NNN` and `paid_at`.
-- Leader pending list, `by-token`, confirm, reject; Resident/Leader receipt.
-- Concurrency-safe token generation.
-- Token errors: unknown `404`, wrong state `409`, wrong Area `403`.
+- [x] Resident submit/upsert per period; unique `TUN-YYMM-NNN` and `paid_at`.
+- [x] Leader pending list, `by-token`, confirm, reject; Resident/Leader receipt.
+- [x] Concurrency-safe token generation.
+- [x] Token errors: unknown `404`, wrong state `409`, wrong Area `403`.
 
-**Exit:** parallel-submit token test and full state machine pass.
+**Exit (met):** 4 Payment integration tests cover the token lifecycle, receipt authorization, reject/re-submit with a new token, validation/scope, and parallel token generation.
 
 ---
 

@@ -23,6 +23,12 @@ use crate::modules::collections::dto::{
     CollectionScanListResponse, CollectionScanResponse, CompleteCollectionScanRequest,
     ListCollectionScansQuery, StartCollectionScanRequest,
 };
+use crate::modules::payments::domain::{PaymentMethod, PaymentStatus};
+use crate::modules::payments::dto::{
+    ByTokenQuery, ListPaymentsQuery, MinePaymentsQuery, PaymentEnvelope, PaymentListResponse,
+    PaymentResponse, PendingPaymentsQuery, ReceiptEnvelope, ReceiptResponse, RejectPaymentRequest,
+    SubmitPaymentRequest,
+};
 use crate::modules::pickups::domain::PickupStatus;
 use crate::modules::pickups::dto::{
     CountPickupsQuery, CreatePickupRequest, ListPickupsQuery, MinePickupsQuery, PickupCountData,
@@ -87,7 +93,15 @@ impl Modify for SecurityAddon {
         crate::modules::collections::api::list_collection_scans,
         crate::modules::collections::api::active_collection_scan,
         crate::modules::collections::api::start_collection_scan,
-        crate::modules::collections::api::complete_collection_scan
+        crate::modules::collections::api::complete_collection_scan,
+        crate::modules::payments::api::list_payments,
+        crate::modules::payments::api::mine_payments,
+        crate::modules::payments::api::pending_payments,
+        crate::modules::payments::api::by_token_payment,
+        crate::modules::payments::api::submit_payment,
+        crate::modules::payments::api::confirm_payment,
+        crate::modules::payments::api::reject_payment,
+        crate::modules::payments::api::payment_receipt
     ),
     components(schemas(
         HealthStatus,
@@ -147,7 +161,20 @@ impl Modify for SecurityAddon {
         CollectionScanResponse,
         CollectionScanEnvelope,
         ActiveCollectionScanEnvelope,
-        CollectionScanListResponse
+        CollectionScanListResponse,
+        PaymentStatus,
+        PaymentMethod,
+        ListPaymentsQuery,
+        MinePaymentsQuery,
+        PendingPaymentsQuery,
+        ByTokenQuery,
+        SubmitPaymentRequest,
+        RejectPaymentRequest,
+        PaymentResponse,
+        PaymentEnvelope,
+        PaymentListResponse,
+        ReceiptResponse,
+        ReceiptEnvelope
     )),
     modifiers(&SecurityAddon),
     tags(

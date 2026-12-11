@@ -24,7 +24,7 @@
 | **5** | Residents: Leader-side onboarding, `resident:` login QR, list/detail/edit/soft-delete. | **Completed** |
 | **6** | Pickup requests: H-1, 5/day quota, approve/reject, Collector completion. | **Completed** |
 | **7** | Collection scans & storage: `01 Mulai` / `02 Selesai`, photo keys, volume mapping, active scan. | **Completed** |
-| **8** | Dues payments & cash token: submit/upsert, `TUN-YYMM-NNN`, by-token, confirm/reject, receipt. | **Planned** |
+| **8** | Dues payments & cash token: submit/upsert, `TUN-YYMM-NNN`, by-token, confirm/reject, receipt. | **Completed** |
 | **9** | Cash handovers: Leader deposit + proof, Collector pending list and confirmation. | **Planned** |
 | **10** | Analytics: monthly snapshot, per-RT and cross-RT scopes. | **Planned** |
 | **11** | Hardening & delivery: contract tests, authorization matrix, end-to-end flow, Dockerfile, deployment. | **Planned** |
@@ -90,11 +90,17 @@
 - One in-progress scan per `(user_id, area_id)` enforced by a partial unique index (`409`).
 - 3 Collection integration tests covering the two-stage flow, validation/scope, and list roles.
 
+### Phase 8 — Dues payments & cash token
+- `payments` module (contract `/v1/dues-payments`): Resident submit/upsert, token QR lookup, Leader confirm/reject, receipts, Area/Personal lists.
+- Concurrency-safe `TUN-YYMM-NNN` generation under a per-period advisory lock.
+- State machine `unpaid → pending → paid | rejected`, with re-submit after rejection using a new token.
+- 4 Payment integration tests, including parallel token generation.
+
 ---
 
 ## Next Up
 
-**Phase 8 — Dues payments & cash token**: Resident submit/upsert, `TUN-YYMM-NNN` generation, Leader token lookup and confirm/reject, plus receipts.
+**Phase 9 — Cash handovers**: Leader deposit submission with photo proof, Collector pending list, and one-tap confirmation.
 
 ## Known Deferred Items
 
