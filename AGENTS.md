@@ -18,7 +18,7 @@
 
 It does **not** own mobile UI, camera capture, QR rendering, or offline caching. Those belong to `siaga-sampah-mobile`.
 
-**Current state**: all MVP modules are implemented (`auth`, `identity`, `areas`, `residents`, `pickups`, `collections`, `payments`, `handovers`, `analytics`); remaining work is Phase 11 hardening and delivery.
+**Current state**: all MVP modules are implemented (`auth`, `identity`, `areas`, `residents`, `pickups`, `collections`, `payments`, `handovers`, `analytics`, `media`); remaining work is Phase 11 hardening and delivery.
 
 ---
 
@@ -65,6 +65,7 @@ The core stack is decided:
 | Auth | `jsonwebtoken` (Bearer JWT) + `argon2` password hashing. |
 | API docs | `utoipa` (+ Swagger UI). |
 | Object storage | `aws-sdk-s3` (path-style S3; Neon Object Storage / MinIO). |
+| Multipart uploads | `actix-multipart` (image uploads, 2 MB cap). |
 | Architecture | Modular monolith: one deployable, module-per-domain. |
 | API style | REST / JSON over HTTPS, versioned in the path (`/v1`). |
 | File storage | S3-compatible object storage (MinIO locally); DB stores storage keys. |
@@ -92,7 +93,7 @@ Rules:
 1. **No business logic in transport.** Handlers validate/shape input, resolve the caller, call one use case, and map the result to the response envelope.
 2. **No SQL in the domain.** Repositories are the only place that knows the database.
 3. **Transactions at the use-case boundary.** Multi-row writes (Area + Leader/Collector profiles; Resident user + profile; dues token + status; handover + proof) run in one transaction.
-4. **One module per resource** (`identity`, `auth`, `areas`, `residents`, `pickups`, `collections`, `payments`, `handovers`, `analytics`). The `payments` module implements the `/v1/dues-payments` contract; wire paths never change with internal module names. A module may depend on `shared`/`identity`, never on another module's internals; share through explicit interfaces.
+4. **One module per resource** (`identity`, `auth`, `areas`, `residents`, `pickups`, `collections`, `payments`, `handovers`, `analytics`, `media`). The `payments` module implements the `/v1/dues-payments` contract; wire paths never change with internal module names. A module may depend on `shared`/`identity`, never on another module's internals; share through explicit interfaces.
 5. **No cross-layer leakage.** Do not return database rows directly; map to explicit response objects.
 6. **Configuration over hardcoding.** Secrets, bucket names, token TTL, and the monthly dues tariff come from configuration.
 
@@ -115,6 +116,7 @@ Rules:
 - Accept and ignore unknown request fields; on `PATCH`, omitted fields are unchanged and explicit `null` clears a value.
 - Support optional `Idempotency-Key` on state-creating `POST`s. Repeating the same key must not create a second row.
 - No `pickup_time` field. Do not reintroduce `reviewed`, `username`, `*_url` photo fields, or a `resident_qrs` table.
+- **Media fields**: request bodies accept a full media URL (a bare legacy key is also tolerated) and the service stores only the key; response bodies return the full URL. Use `shared::media::MediaUrl`. Uploads go through `POST /v1/medias` (JPG/JPEG/PNG, max 2 MB).
 - Keep the mobile `ExceptionCode` mapping in mind: `422` is `quota_exceeded`, not `validation_error`.
 
 ---
@@ -141,6 +143,7 @@ Rules:
 - **Partial unique indexes** are `WHERE deleted = false` (plus `IS NOT NULL` for nullable columns such as `email`, `phone`, `token`, `login_qr_id`).
 - Enum-like columns are `VARCHAR` + `CHECK` with `snake_case` values and defaults. Keep API and DB values identical.
 - Money is `INTEGER` Rupiah. Photo columns store object-storage keys, never URLs or binary data.
+- Media uploads: stream with a hard 2 MB cap, accept only JPG/JPEG/PNG, and validate both the declared content type and the filename extension. Store the object key in `medias`; never store the URL or bytes.
 - Migrations are **forward-only**, ordered, and committed with the code that needs them. Never edit a migration that has been applied or shared. Seed the four `roles` rows in a migration.
 - Pin timezone at the connection/session level; compare dates in `Asia/Jakarta`, not the server's local timezone.
 - Pre-insert quota checks must be concurrency-safe (lock or serializable transaction). A composite index alone does not prevent two simultaneous 5th/6th inserts.

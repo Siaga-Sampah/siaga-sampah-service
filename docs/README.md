@@ -8,13 +8,18 @@ This directory carries the shared Siaga Sampah contract so `siaga-sampah-service
 
 | Document | Use it for |
 | :--- | :--- |
+| [Service Architecture](architecture/service-architecture.md) | Backend responsibilities, roles, architecture, and repository layout. |
 | [Requirements](requirements/requirements.md) | Product scope, roles, functional/non-functional requirements, workflows, screen inventory. |
 | [Architecture](architecture/architecture.md) | System context, layering, domain entities, mock-to-API migration assumptions. |
 | [Database ERD](database/erd.md) | **Authoritative** PostgreSQL schema: tables, keys, indexes, enums, soft delete and audit conventions. |
 | [API Contract](api/README.md) | **Authoritative** HTTP contract: conventions, envelopes, errors, permission matrix, state machines. |
-| [API feature files](api/) | Per-resource request/response details (`auth`, `areas`, `residents`, `pickup-requests`, `collection-scans`, `dues-payments`, `cash-handovers`, `analytics`, role flows). |
-| [Open Questions](open-questions.md) | Conflicts and **approved** stakeholder decisions (`OQ-001`–`OQ-022`). |
+| [API Endpoint Index](api/endpoint-index.md) | Full endpoint surface and authentication summary. |
+| [Media API](api/media.md) | Shared image upload/download and the URL ↔ key convention. |
+| [API feature files](api/) | Per-resource request/response details (`auth`, `areas`, `residents`, `pickup-requests`, `collection-scans`, `dues-payments`, `cash-handovers`, `analytics`, `media`, role flows). |
+| [Open Questions](open-questions.md) | Conflicts and **approved** stakeholder decisions (`OQ-001`–`OQ-023`). |
 | [Implementation Plan](implementation-plan.md) | Rust service architecture and phased delivery plan for this repository. |
+| [Testing](testing.md) | Test strategy, commands, and database test setup. |
+| [Roadmap](roadmap.md) | Delivery roadmap and deferred items. |
 | [Concept Report](concept/Laporan_Konsep.pdf) | Original product concept (Indonesian). |
 
 ## Reading order for a new contributor

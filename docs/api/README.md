@@ -3,6 +3,7 @@
 > **Audience**: Mobile app team and backend app team. Shared source of truth for the HTTP REST JSON API that replaces the MVP mock repositories.  
 > **Primary sources of truth**: `AGENTS.md`, `docs/requirements/requirements.md`, `docs/architecture/architecture.md`, `docs/database/erd.md`, `docs/open-questions.md`, and `packages/shared/lib/src/repositories/`.  
 > **Revision (2026-12-11)**: aligns with the revised ERD — users as identity hub, login QRs on role profiles, `pending` dues status with cash token, four pickup statuses, no `pickup_time`, `_key` photo storage, and role documents.
+> **Service extension (2026-12-11)**: media/photo fields are **full URLs on the wire** (`PUBLIC_BASE_URL/v1/medias/<key>`); the database stores only the object key. Upload with `POST /v1/medias` ([media.md](media.md)).
 
 ## Feature contracts
 
@@ -14,6 +15,7 @@
 | Pickup requests | [pickup-request.md](pickup-request.md) | `/v1/pickup-requests` |
 | Collection scans | [collection-scan.md](collection-scan.md) | `/v1/collection-scans` |
 | Sanitation dues | [dues-payment.md](dues-payment.md) | `/v1/dues-payments` |
+| Media upload/download | [media.md](media.md) | `/v1/medias` |
 | Cash handover | [cash-handover.md](cash-handover.md) | `/v1/cash-handovers` |
 | Analytics | [analytics.md](analytics.md) | `/v1/analytics` |
 | Role: Admin | [admin.md](admin.md) | Admin-only flows |
@@ -65,7 +67,7 @@ Accept: application/json
 | Idempotency | `POST` endpoints creating state accept optional `Idempotency-Key`. Recommended for pickup submit, dues submit, handover submit. |
 | Unknown fields | Ignored (forward compatible). |
 | Null | Explicit `null` clears a value on `PATCH`; omitted fields are unchanged. |
-| Photo fields | `*_photo_key` / `photo_key` are **object storage filenames with extension** only. Bucket/prefix/CDN are app config. |
+| Photo fields | Wire: **full media URL**. Database: **object key only** (`*_photo_key` / `photo_key`). Upload via `POST /v1/medias`; bucket/prefix/CDN are app config. |
 
 ## 4. Success response envelope
 
@@ -137,6 +139,7 @@ Network failures (`network_error`, `network_timeout`) are client-side.
 | `/cash-handovers` (read, submit) | ✔ | ✔ (own Area) | — | ✔ (read own Area) |
 | `/cash-handovers/pending`, `/{id}/confirm` | — | — | — | ✔ |
 | `GET /analytics` | ✔ (all RTs) | ✔ (own Area) | — | ✔ (own Area) |
+| `/medias` (upload/download) | public | public | public | public |
 
 "Own Area" means the `area_id` in the caller's profile. Other Areas → `403 permission_denied` (not `404`, to avoid leaking existence).
 
@@ -192,6 +195,6 @@ stateDiagram-v2
 1. Refresh token / rotation — reserved.
 2. Bank transfer and QRIS — shown but disabled (`OQ-005`); API rejects them.
 3. Active-leader-per-Area uniqueness — reserved for a later phase.
-4. Photo upload endpoint — only `_key` strings in MVP.
+4. Photo upload endpoint — now provided by the service at `POST /v1/medias` ([media.md](media.md)); mobile DTO field names still use `*_photo_key`.
 5. Rate-limit values — reserved.
 6. `leader` QR type must be added to `QrPayloadType` in Dart (`area`, `collector`, `resident`, `operation` today).

@@ -21,7 +21,7 @@
 | Soft delete | `deleted = true` plus `deleted_by` / `deleted_at`. Every query filters `deleted = false`. Rows are not hard-deleted while referenced. |
 | Active flag | `users.active BOOLEAN NOT NULL DEFAULT true` and `areas.active BOOLEAN NOT NULL DEFAULT true`. For MVP this is the **only** `active` flag; leader assignment history is not tracked (see §8). |
 | Money | `INTEGER` in whole Rupiah (`25000` = `Rp25.000`). |
-| Photo storage | `*_photo_key` / `photo_key` columns store **only the object filename with extension** (e.g. `avatar-01.png`), not a URL. Bucket, prefix, and CDN base are application config (MinIO/S3), making storage migration easy. |
+| Photo storage | `*_photo_key` / `photo_key` columns store **only the object key** (filename with extension, optional prefix). The API exposes full URLs as `PUBLIC_BASE_URL/v1/medias/<key>`. Bucket, prefix, and CDN base are application config (MinIO/S3), making storage migration easy. |
 | QR columns | Store only the UUID part of the QR payload. The API composes the wire string `<type>:<uuid>` (`area:`, `collector:`, `leader:`, `resident:`). |
 | Timestamps | `TIMESTAMPTZ` for instants, `DATE` for `pickup_date`. |
 | Status text | Stored values follow the API enum values (`snake_case`), not Indonesian display labels. |
@@ -391,3 +391,22 @@ sequenceDiagram
 7. **Dues token regeneration** needs a concurrency-safe generator (unique index + retry or sequence table).
 8. **Bank transfer / QRIS** are enum-only in MVP and rejected by the API (`OQ-005`).
 9. **Admin login** uses `email`+`password` or `phone`+`password`; `username` was removed (`FR-AUTH-001` revised by stakeholder decision).
+
+---
+
+## 9. Service extension: `medias`
+
+The backend adds an upload registry outside the original mobile ERD. Object bytes live in object storage; only the key is stored.
+
+| Column | Type | Notes |
+| :--- | :--- | :--- |
+| `id` | `uuid` PK | `DEFAULT gen_random_uuid()` |
+| `object_key` | `varchar(255)` NOT NULL | Unique among non-deleted rows |
+| `original_name` | `varchar(255)` | Nullable |
+| `content_type` | `varchar(100)` NOT NULL | `image/jpeg` or `image/png` |
+| `size_bytes` | `bigint` NOT NULL | `CHECK (size_bytes > 0)` |
+| audit block | — | Same 7 columns as every table |
+
+Indexes: `UNIQUE (object_key) WHERE deleted = false`, `INDEX (created_at DESC)`.
+
+`POST /v1/medias` writes the object and inserts this row; `GET /v1/medias/{key}` reads it back. See [media.md](../api/media.md).
