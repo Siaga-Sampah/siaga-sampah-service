@@ -141,6 +141,13 @@ impl ProfileChanges {
     }
 }
 
+/// Staff identities generated together with a new Area.
+#[derive(Debug, Clone, Copy)]
+pub struct ProvisionedStaff {
+    pub leader_login_qr_id: Uuid,
+    pub collector_login_qr_id: Uuid,
+}
+
 #[cfg(test)]
 mod tests {
     use uuid::Uuid;

@@ -3,13 +3,20 @@ use chrono::{DateTime, FixedOffset, NaiveDate, Utc};
 /// WIB (Asia/Jakarta) is UTC+7 all year; no daylight saving.
 pub const WIB_OFFSET_SECONDS: i32 = 7 * 60 * 60;
 
+pub fn wib_offset() -> FixedOffset {
+    FixedOffset::east_opt(WIB_OFFSET_SECONDS).expect("WIB offset is always valid")
+}
+
+pub fn to_wib(value: DateTime<Utc>) -> DateTime<FixedOffset> {
+    value.with_timezone(&wib_offset())
+}
+
 /// Time source injected into services so date rules (H-1, today filters) are testable.
 pub trait Clock: Send + Sync {
     fn now(&self) -> DateTime<Utc>;
 
     fn today_wib(&self) -> NaiveDate {
-        let offset = FixedOffset::east_opt(WIB_OFFSET_SECONDS).expect("WIB offset is always valid");
-        self.now().with_timezone(&offset).date_naive()
+        self.now().with_timezone(&wib_offset()).date_naive()
     }
 }
 

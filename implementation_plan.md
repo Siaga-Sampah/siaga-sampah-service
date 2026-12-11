@@ -20,7 +20,7 @@
 | **1** | Database schema: 11 ERD tables, audit block, checks, indexes, role seed, up/down migrations, schema tests. | **Completed** |
 | **2** | Shared kernel: JWT, Argon2id, role extractor, trace IDs, clock, QR/period parsers, pagination, error mapping, OpenAPI security. | **Completed** |
 | **3** | Identity & authentication: admin login, QR login for 3 roles, `me` read/update, logout, profile completion. | **Completed** |
-| **4** | Areas & QR provisioning: Area CRUD, QR validate/regenerate, Leader/Collector profile provisioning. | **Planned** |
+| **4** | Areas & QR provisioning: Area CRUD, QR validate/regenerate, Leader/Collector profile provisioning. | **Completed** |
 | **5** | Residents: Leader-side onboarding, `resident:` login QR, list/detail/edit/soft-delete. | **Planned** |
 | **6** | Pickup requests: H-1, 5/day quota, approve/reject, Collector completion. | **Planned** |
 | **7** | Collection scans & storage: `01 Mulai` / `02 Selesai`, photo keys, volume mapping, active scan. | **Planned** |
@@ -65,11 +65,17 @@
 - Logout is client-side/in-memory only (`OQ-023`).
 - 6 auth integration tests plus an authorization-matrix scaffold for protected endpoints.
 
+### Phase 4 — Areas & QR provisioning
+- `areas` module: paginated/searchable list, detail, QR validation, create, update, soft delete, QR regeneration.
+- Creating an Area provisions the Leader and Collector users/profiles/login QRs in one transaction.
+- Admin-only guards, unique RT address (`409`), and `409` on delete when referenced rows exist.
+- WIB-formatted timestamps in responses; 5 Area integration tests.
+
 ---
 
 ## Next Up
 
-**Phase 4 — Areas & QR provisioning**: Area list/detail/validate/create/update/delete/regenerate, transactional provisioning of Leader/Collector profiles and login QRs, and admin-only guards.
+**Phase 5 — Residents**: Leader-side resident onboarding, `resident:` login QR generation, list/detail/edit/soft-delete, and first-login profile completion.
 
 ## Known Deferred Items
 

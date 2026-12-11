@@ -1,4 +1,4 @@
-use sqlx::{FromRow, PgPool};
+use sqlx::{FromRow, PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::shared::qr::QrType;
@@ -232,6 +232,66 @@ pub async fn update_profile(
             .await?;
         }
     }
+
+    Ok(())
+}
+
+pub async fn find_role_id(
+    conn: &mut PgConnection,
+    code: &str,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar("SELECT id FROM roles WHERE code = $1 AND deleted = false")
+        .bind(code)
+        .fetch_optional(conn)
+        .await
+}
+
+/// Creates the Leader user + profile for an Area in one statement.
+pub async fn provision_leader(
+    conn: &mut PgConnection,
+    role_id: Uuid,
+    area_id: Uuid,
+    login_qr_id: Uuid,
+    actor: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "WITH new_user AS (
+            INSERT INTO users (role_id, created_by) VALUES ($1, $4) RETURNING id
+         )
+         INSERT INTO user_leaders (user_id, area_id, login_qr_id, created_by)
+         SELECT id, $2, $3, $4 FROM new_user",
+    )
+    .bind(role_id)
+    .bind(area_id)
+    .bind(login_qr_id)
+    .bind(actor)
+    .execute(conn)
+    .await?;
+
+    Ok(())
+}
+
+/// Creates the Collector user + profile for an Area in one statement.
+pub async fn provision_collector(
+    conn: &mut PgConnection,
+    role_id: Uuid,
+    area_id: Uuid,
+    login_qr_id: Uuid,
+    actor: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "WITH new_user AS (
+            INSERT INTO users (role_id, created_by) VALUES ($1, $4) RETURNING id
+         )
+         INSERT INTO user_collectors (user_id, area_id, login_qr_id, created_by)
+         SELECT id, $2, $3, $4 FROM new_user",
+    )
+    .bind(role_id)
+    .bind(area_id)
+    .bind(login_qr_id)
+    .bind(actor)
+    .execute(conn)
+    .await?;
 
     Ok(())
 }

@@ -158,11 +158,11 @@ Dependency direction: `api → service → domain`, with `repository` implementi
 
 ### Phase 4 — Areas & QR provisioning
 
-- Area CRUD, validation, QR regeneration.
-- Transaction creating Area + Leader/Collector users/profiles/login QRs.
-- Admin-only guards; unique RT address; `409` when referenced rows exist.
+- [x] Area CRUD, validation, QR regeneration.
+- [x] Transaction creating Area + Leader/Collector users/profiles/login QRs.
+- [x] Admin-only guards; unique RT address; `409` when referenced rows exist.
 
-**Exit:** Admin login → create Area → QR issuance covered by integration tests.
+**Exit (met):** 5 Area integration tests cover the CRUD/QR/validation flow, duplicate address, blank fields, malformed/unsupported QR, admin-only access, and soft delete.
 
 ---
 

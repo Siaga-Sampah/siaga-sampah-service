@@ -1,11 +1,11 @@
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::shared::error::AppError;
 use crate::shared::qr::QrType;
 use crate::shared::validation::validation_error;
 
-use super::domain::{Identity, Profile, ProfileChanges, ProfileUpdate};
+use super::domain::{Identity, Profile, ProfileChanges, ProfileUpdate, ProvisionedStaff};
 use super::repository;
 
 pub async fn find_by_identifier(
@@ -105,6 +105,40 @@ fn clean_optional(value: String) -> Option<String> {
     } else {
         Some(value.to_owned())
     }
+}
+
+/// Creates the Leader and Collector identities (users + profiles + login QRs) for a new Area.
+pub async fn provision_area_staff(
+    conn: &mut PgConnection,
+    area_id: Uuid,
+    actor: Uuid,
+) -> Result<ProvisionedStaff, AppError> {
+    let leader_role = repository::find_role_id(&mut *conn, "leader")
+        .await?
+        .ok_or_else(|| AppError::Unexpected(anyhow::anyhow!("leader role seed is missing")))?;
+    let collector_role = repository::find_role_id(&mut *conn, "collector")
+        .await?
+        .ok_or_else(|| AppError::Unexpected(anyhow::anyhow!("collector role seed is missing")))?;
+
+    let actor = actor.to_string();
+    let leader_login_qr_id = Uuid::new_v4();
+    let collector_login_qr_id = Uuid::new_v4();
+
+    repository::provision_leader(&mut *conn, leader_role, area_id, leader_login_qr_id, &actor)
+        .await?;
+    repository::provision_collector(
+        &mut *conn,
+        collector_role,
+        area_id,
+        collector_login_qr_id,
+        &actor,
+    )
+    .await?;
+
+    Ok(ProvisionedStaff {
+        leader_login_qr_id,
+        collector_login_qr_id,
+    })
 }
 
 #[cfg(test)]

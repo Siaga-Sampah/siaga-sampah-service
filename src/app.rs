@@ -64,7 +64,8 @@ pub async fn health_ready(state: web::Data<AppState>) -> HttpResponse {
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(web::resource("/health/live").route(web::get().to(health_live)))
         .service(web::resource("/health/ready").route(web::get().to(health_ready)))
-        .configure(crate::modules::auth::api::configure);
+        .configure(crate::modules::auth::api::configure)
+        .configure(crate::modules::areas::api::configure);
 }
 
 pub async fn run(state: AppState) -> std::io::Result<()> {
@@ -74,15 +75,8 @@ pub async fn run(state: AppState) -> std::io::Result<()> {
     HttpServer::new(move || {
         App::new()
             .app_data(web::Data::new(state.clone()))
-            .app_data(web::JsonConfig::default().limit(1_048_576).error_handler(
-                |error, _request| {
-                    AppError::Validation {
-                        message: "Body request tidak valid.".to_owned(),
-                        details: Some(serde_json::json!({ "body": [error.to_string()] })),
-                    }
-                    .into()
-                },
-            ))
+            .app_data(json_config())
+            .app_data(query_config())
             .wrap(tracing_actix_web::TracingLogger::default())
             .wrap(actix_web::middleware::from_fn(trace_middleware))
             .configure(configure)
@@ -100,4 +94,26 @@ async fn redirect_to_docs() -> HttpResponse {
     HttpResponse::Found()
         .insert_header((header::LOCATION, "/docs/"))
         .finish()
+}
+
+pub fn json_config() -> web::JsonConfig {
+    web::JsonConfig::default()
+        .limit(1_048_576)
+        .error_handler(|error, _request| {
+            AppError::Validation {
+                message: "Body request tidak valid.".to_owned(),
+                details: Some(serde_json::json!({ "body": [error.to_string()] })),
+            }
+            .into()
+        })
+}
+
+pub fn query_config() -> web::QueryConfig {
+    web::QueryConfig::default().error_handler(|error, _request| {
+        AppError::Validation {
+            message: "Parameter query tidak valid.".to_owned(),
+            details: Some(serde_json::json!({ "query": [error.to_string()] })),
+        }
+        .into()
+    })
 }

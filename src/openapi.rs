@@ -7,6 +7,11 @@ use utoipa::{
 };
 
 use crate::app::HealthStatus;
+use crate::modules::areas::dto::{
+    AreaCreatedEnvelope, AreaCreatedResponse, AreaEnvelope, AreaListResponse, AreaResponse,
+    AreaValidationEnvelope, AreaValidationResponse, CreateAreaRequest, ListAreasQuery,
+    UpdateAreaRequest, ValidateAreaQuery,
+};
 use crate::modules::auth::dto::{
     AdminLoginData, AdminLoginRequest, AdminLoginResponse, AdminProfileResponse,
     CollectorProfileResponse, LeaderProfileResponse, ProfileResponse, QrLoginData, QrLoginRequest,
@@ -42,7 +47,14 @@ impl Modify for SecurityAddon {
         crate::modules::auth::api::qr_login,
         crate::modules::auth::api::get_me,
         crate::modules::auth::api::update_me,
-        crate::modules::auth::api::logout
+        crate::modules::auth::api::logout,
+        crate::modules::areas::api::list_areas,
+        crate::modules::areas::api::get_area,
+        crate::modules::areas::api::validate_area,
+        crate::modules::areas::api::create_area,
+        crate::modules::areas::api::update_area,
+        crate::modules::areas::api::delete_area,
+        crate::modules::areas::api::regenerate_area_qr
     ),
     components(schemas(
         HealthStatus,
@@ -62,7 +74,18 @@ impl Modify for SecurityAddon {
         AdminLoginResponse,
         QrLoginData,
         QrLoginResponse,
-        UserEnvelope
+        UserEnvelope,
+        ListAreasQuery,
+        ValidateAreaQuery,
+        CreateAreaRequest,
+        UpdateAreaRequest,
+        AreaResponse,
+        AreaEnvelope,
+        AreaListResponse,
+        AreaCreatedResponse,
+        AreaCreatedEnvelope,
+        AreaValidationResponse,
+        AreaValidationEnvelope
     )),
     modifiers(&SecurityAddon),
     tags(

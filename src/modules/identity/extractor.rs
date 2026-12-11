@@ -51,6 +51,10 @@ impl ActiveUser {
         }
     }
 
+    pub fn require_admin(&self) -> Result<(), AppError> {
+        self.require_role(Role::Admin)
+    }
+
     /// Area-scoped roles may only touch their own Area (403, never 404).
     pub fn require_area(&self, area_id: Uuid) -> Result<(), AppError> {
         match self.area_id() {

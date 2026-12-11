@@ -31,11 +31,11 @@ impl PaginationQuery {
     }
 }
 
-fn default_page() -> u32 {
+pub fn default_page() -> u32 {
     1
 }
 
-fn default_per_page() -> u32 {
+pub fn default_per_page() -> u32 {
     20
 }
 
