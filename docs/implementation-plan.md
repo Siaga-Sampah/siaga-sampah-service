@@ -178,12 +178,12 @@ Dependency direction: `api → service → domain`, with `repository` implementi
 
 ### Phase 6 — Pickup requests
 
-- Submit with H-1, quota, and name/address snapshot.
-- Admin/Leader list, Resident `mine`, Collector `today`, quota `count`.
-- Approve/reject (Leader), complete (Collector, no QR).
-- Concurrency test: quota cannot be exceeded under parallel submits.
+- [x] Submit with H-1, quota, and name/address snapshot.
+- [x] Admin/Leader list, Resident `mine`, Collector `today`, quota `count`.
+- [x] Approve/reject (Leader), complete (Collector, no QR).
+- [x] Concurrency test: quota cannot be exceeded under parallel submits.
 
-**Exit:** boundary tests (today/tomorrow, 5th/6th) and `409` invalid transitions pass.
+**Exit (met):** 4 Pickup integration tests cover the lifecycle, H-1 boundaries, 5th/6th request, quota count, Area scoping, roles, `409` transitions, and concurrent submits.
 
 ---
 

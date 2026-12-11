@@ -82,6 +82,13 @@ impl Identity {
         }
     }
 
+    pub fn resident_profile(&self) -> Option<&ResidentProfile> {
+        match &self.profile {
+            Profile::Resident(profile) => Some(profile),
+            _ => None,
+        }
+    }
+
     pub fn name(&self) -> Option<&str> {
         match &self.profile {
             Profile::Admin(profile) => profile.name.as_deref(),

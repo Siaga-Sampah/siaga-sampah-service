@@ -17,6 +17,12 @@ use crate::modules::auth::dto::{
     CollectorProfileResponse, LeaderProfileResponse, ProfileResponse, QrLoginData, QrLoginRequest,
     QrLoginResponse, ResidentProfileResponse, UpdateProfileRequest, UserEnvelope, UserResponse,
 };
+use crate::modules::pickups::domain::PickupStatus;
+use crate::modules::pickups::dto::{
+    CountPickupsQuery, CreatePickupRequest, ListPickupsQuery, MinePickupsQuery, PickupCountData,
+    PickupCountEnvelope, PickupEnvelope, PickupListResponse, PickupResponse, RejectPickupRequest,
+    TodayPickupsQuery,
+};
 use crate::modules::residents::dto::{
     CreateResidentRequest, ListResidentsQuery, ResidentEnvelope, ResidentListResponse,
     ResidentResponse, UpdateResidentRequest,
@@ -63,7 +69,15 @@ impl Modify for SecurityAddon {
         crate::modules::residents::api::get_resident,
         crate::modules::residents::api::create_resident,
         crate::modules::residents::api::update_resident,
-        crate::modules::residents::api::delete_resident
+        crate::modules::residents::api::delete_resident,
+        crate::modules::pickups::api::list_pickup_requests,
+        crate::modules::pickups::api::mine_pickup_requests,
+        crate::modules::pickups::api::today_pickup_requests,
+        crate::modules::pickups::api::count_pickup_requests,
+        crate::modules::pickups::api::create_pickup_request,
+        crate::modules::pickups::api::approve_pickup_request,
+        crate::modules::pickups::api::reject_pickup_request,
+        crate::modules::pickups::api::complete_pickup_request
     ),
     components(schemas(
         HealthStatus,
@@ -100,7 +114,19 @@ impl Modify for SecurityAddon {
         UpdateResidentRequest,
         ResidentResponse,
         ResidentEnvelope,
-        ResidentListResponse
+        ResidentListResponse,
+        PickupStatus,
+        ListPickupsQuery,
+        MinePickupsQuery,
+        TodayPickupsQuery,
+        CountPickupsQuery,
+        CreatePickupRequest,
+        RejectPickupRequest,
+        PickupResponse,
+        PickupEnvelope,
+        PickupListResponse,
+        PickupCountData,
+        PickupCountEnvelope
     )),
     modifiers(&SecurityAddon),
     tags(

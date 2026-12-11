@@ -22,7 +22,7 @@
 | **3** | Identity & authentication: admin login, QR login for 3 roles, `me` read/update, logout, profile completion. | **Completed** |
 | **4** | Areas & QR provisioning: Area CRUD, QR validate/regenerate, Leader/Collector profile provisioning. | **Completed** |
 | **5** | Residents: Leader-side onboarding, `resident:` login QR, list/detail/edit/soft-delete. | **Completed** |
-| **6** | Pickup requests: H-1, 5/day quota, approve/reject, Collector completion. | **Planned** |
+| **6** | Pickup requests: H-1, 5/day quota, approve/reject, Collector completion. | **Completed** |
 | **7** | Collection scans & storage: `01 Mulai` / `02 Selesai`, photo keys, volume mapping, active scan. | **Planned** |
 | **8** | Dues payments & cash token: submit/upsert, `TUN-YYMM-NNN`, by-token, confirm/reject, receipt. | **Planned** |
 | **9** | Cash handovers: Leader deposit + proof, Collector pending list and confirmation. | **Planned** |
@@ -77,11 +77,18 @@
 - `409` on delete when pickup/dues/handover rows still reference the resident.
 - 4 Resident integration tests.
 
+### Phase 6 — Pickup requests
+- `pickups` module: submit (H-1 + quota + snapshots), Admin/Leader list, Resident `mine`, Collector `today`, quota `count`, approve/reject, complete.
+- Quota serialized per `(area, date)` with a PostgreSQL advisory lock inside a transaction.
+- State machine `submitted → scheduled | rejected`, `scheduled → completed`; Collector has no cancel/reject.
+- Migration `0008` widens the `user_address` snapshots to `TEXT`.
+- 4 Pickup integration tests, including two concurrent submits that cannot exceed the quota.
+
 ---
 
 ## Next Up
 
-**Phase 6 — Pickup requests**: H-1 validation, 5-per-day-per-Area quota, Leader approve/reject, Collector Today list and completion.
+**Phase 7 — Collection scans & storage**: `01 Mulai` / `02 Selesai`, photo-key validation, volume mapping, active-scan resume, and scan history.
 
 ## Known Deferred Items
 

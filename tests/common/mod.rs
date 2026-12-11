@@ -129,3 +129,74 @@ pub async fn seed_resident(pool: &PgPool, area_id: Uuid, login_qr_id: Uuid) -> U
 
     user_id
 }
+
+pub async fn seed_collector(pool: &PgPool, area_id: Uuid, login_qr_id: Uuid) -> Uuid {
+    let user_id: Uuid = sqlx::query_scalar("INSERT INTO users (role_id) VALUES ($1) RETURNING id")
+        .bind(role_id(pool, "collector").await)
+        .fetch_one(pool)
+        .await
+        .expect("insert collector user");
+
+    sqlx::query(
+        "INSERT INTO user_collectors (user_id, area_id, login_qr_id)
+         VALUES ($1, $2, $3)",
+    )
+    .bind(user_id)
+    .bind(area_id)
+    .bind(login_qr_id)
+    .execute(pool)
+    .await
+    .expect("insert collector profile");
+
+    user_id
+}
+
+pub async fn seed_named_leader(
+    pool: &PgPool,
+    area_id: Uuid,
+    login_qr_id: Uuid,
+    name: &str,
+) -> Uuid {
+    let user_id = seed_leader(pool, area_id, login_qr_id).await;
+    sqlx::query("UPDATE user_leaders SET name = $2 WHERE user_id = $1")
+        .bind(user_id)
+        .bind(name)
+        .execute(pool)
+        .await
+        .expect("name leader");
+    user_id
+}
+
+pub async fn seed_named_collector(
+    pool: &PgPool,
+    area_id: Uuid,
+    login_qr_id: Uuid,
+    name: &str,
+) -> Uuid {
+    let user_id = seed_collector(pool, area_id, login_qr_id).await;
+    sqlx::query("UPDATE user_collectors SET name = $2 WHERE user_id = $1")
+        .bind(user_id)
+        .bind(name)
+        .execute(pool)
+        .await
+        .expect("name collector");
+    user_id
+}
+
+pub async fn seed_named_resident(
+    pool: &PgPool,
+    area_id: Uuid,
+    login_qr_id: Uuid,
+    name: &str,
+    address: &str,
+) -> Uuid {
+    let user_id = seed_resident(pool, area_id, login_qr_id).await;
+    sqlx::query("UPDATE user_residents SET name = $2, address = $3 WHERE user_id = $1")
+        .bind(user_id)
+        .bind(name)
+        .bind(address)
+        .execute(pool)
+        .await
+        .expect("name resident");
+    user_id
+}

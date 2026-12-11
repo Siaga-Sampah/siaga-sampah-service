@@ -34,6 +34,9 @@ pub enum AppError {
     #[error("{message}")]
     Conflict { message: String },
 
+    #[error("Kuota pengajuan untuk tanggal tersebut sudah penuh.")]
+    QuotaExceeded,
+
     #[error("unexpected error: {0}")]
     Unexpected(#[from] anyhow::Error),
 }
@@ -47,6 +50,7 @@ impl AppError {
             Self::Forbidden => "permission_denied",
             Self::NotFound => "not_found",
             Self::Conflict { .. } => "conflict",
+            Self::QuotaExceeded => "quota_exceeded",
             Self::Database(_)
             | Self::Migration(_)
             | Self::Configuration(_)
@@ -61,6 +65,7 @@ impl AppError {
             Self::Forbidden => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Conflict { .. } => StatusCode::CONFLICT,
+            Self::QuotaExceeded => StatusCode::UNPROCESSABLE_ENTITY,
             Self::Database(_)
             | Self::Migration(_)
             | Self::Configuration(_)
