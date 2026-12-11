@@ -28,6 +28,10 @@ pub fn settings() -> Settings {
         storage_access_key: None,
         storage_secret_key: None,
         storage_public_base_url: None,
+        aws_access_key_id: None,
+        aws_secret_access_key: None,
+        aws_endpoint_url_s3: None,
+        aws_region: None,
     }
 }
 
@@ -43,6 +47,7 @@ pub fn app_state(pool: PgPool) -> AppState {
         pool,
         settings: Arc::new(settings()),
         clock: clock(),
+        storage: None,
     }
 }
 

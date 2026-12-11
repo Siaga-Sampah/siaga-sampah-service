@@ -27,6 +27,7 @@ unused_dependencies = "allow"
 actix-web = "4.22.0"
 anyhow = "1.0.105"
 argon2 = "0.6.0"
+aws-sdk-s3 = "1.165.0"
 chrono = { version = "0.4.46", features = ["serde"] }
 config = "0.15.27"
 dotenvy = "0.15.7"

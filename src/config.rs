@@ -31,6 +31,23 @@ pub struct Settings {
     pub storage_access_key: Option<String>,
     pub storage_secret_key: Option<String>,
     pub storage_public_base_url: Option<String>,
+
+    // AWS-standard names injected by Neon Object Storage.
+    pub aws_access_key_id: Option<String>,
+    pub aws_secret_access_key: Option<String>,
+    pub aws_endpoint_url_s3: Option<String>,
+    pub aws_region: Option<String>,
+}
+
+/// Resolved object-storage configuration.
+#[derive(Debug, Clone)]
+pub struct StorageSettings {
+    pub endpoint: String,
+    pub bucket: String,
+    pub access_key_id: String,
+    pub secret_access_key: String,
+    pub region: String,
+    pub public_base_url: Option<String>,
 }
 
 impl Settings {
@@ -49,6 +66,33 @@ impl Settings {
 
     pub fn bind_address(&self) -> String {
         format!("{}:{}", self.app_host, self.app_port)
+    }
+
+    /// AWS-standard Neon variables take precedence over the generic STORAGE_* ones.
+    pub fn storage(&self) -> Option<StorageSettings> {
+        Some(StorageSettings {
+            endpoint: self
+                .aws_endpoint_url_s3
+                .clone()
+                .or_else(|| self.storage_endpoint.clone())?,
+            bucket: self.storage_bucket.clone()?,
+            access_key_id: self
+                .aws_access_key_id
+                .clone()
+                .or_else(|| self.storage_access_key.clone())?,
+            secret_access_key: self
+                .aws_secret_access_key
+                .clone()
+                .or_else(|| self.storage_secret_key.clone())?,
+            region: self
+                .aws_region
+                .clone()
+                .unwrap_or_else(|| "us-east-1".to_owned()),
+            public_base_url: self
+                .storage_public_base_url
+                .clone()
+                .filter(|value| !value.is_empty()),
+        })
     }
 }
 

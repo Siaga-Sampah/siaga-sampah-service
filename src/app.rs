@@ -16,6 +16,12 @@ pub struct HealthStatus {
     pub service: String,
 }
 
+#[derive(Debug, Serialize, ToSchema)]
+pub struct StorageHealth {
+    pub status: String,
+    pub bucket: Option<String>,
+}
+
 impl HealthStatus {
     fn ok() -> Self {
         Self {
@@ -61,9 +67,39 @@ pub async fn health_ready(state: web::Data<AppState>) -> HttpResponse {
     }
 }
 
+#[utoipa::path(
+    get,
+    path = "/health/storage",
+    tag = "health",
+    responses(
+        (status = 200, description = "Storage is reachable or not configured", body = StorageHealth),
+        (status = 503, description = "Storage is configured but unreachable", body = StorageHealth)
+    )
+)]
+pub async fn health_storage(state: web::Data<AppState>) -> HttpResponse {
+    let Some(storage) = &state.storage else {
+        return HttpResponse::Ok().json(StorageHealth {
+            status: "not_configured".to_owned(),
+            bucket: None,
+        });
+    };
+
+    match storage.health().await {
+        Ok(()) => HttpResponse::Ok().json(StorageHealth {
+            status: "ok".to_owned(),
+            bucket: Some(storage.bucket().to_owned()),
+        }),
+        Err(_) => HttpResponse::ServiceUnavailable().json(StorageHealth {
+            status: "unavailable".to_owned(),
+            bucket: Some(storage.bucket().to_owned()),
+        }),
+    }
+}
+
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(web::resource("/health/live").route(web::get().to(health_live)))
         .service(web::resource("/health/ready").route(web::get().to(health_ready)))
+        .service(web::resource("/health/storage").route(web::get().to(health_storage)))
         .configure(crate::modules::auth::api::configure)
         .configure(crate::modules::areas::api::configure)
         .configure(crate::modules::residents::api::configure)

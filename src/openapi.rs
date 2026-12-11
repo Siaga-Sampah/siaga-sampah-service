@@ -6,7 +6,7 @@ use utoipa::{
     },
 };
 
-use crate::app::HealthStatus;
+use crate::app::{HealthStatus, StorageHealth};
 use crate::modules::analytics::dto::{
     AnalyticsEnvelope, AnalyticsQuery, AnalyticsResponse, AreaBreakdown, TrendPoint,
 };
@@ -73,6 +73,7 @@ impl Modify for SecurityAddon {
     paths(
         crate::app::health_live,
         crate::app::health_ready,
+        crate::app::health_storage,
         crate::modules::auth::api::admin_login,
         crate::modules::auth::api::qr_login,
         crate::modules::auth::api::get_me,
@@ -118,6 +119,7 @@ impl Modify for SecurityAddon {
     ),
     components(schemas(
         HealthStatus,
+        StorageHealth,
         ErrorEnvelope,
         PaginationQuery,
         Role,

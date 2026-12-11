@@ -115,6 +115,13 @@
 
 **Phase 11 — Hardening & delivery**: contract tests, full authorization matrix, end-to-end journey, `EXPLAIN` review, Dockerfile, and CI/deployment polish.
 
+## Platform Integration (Neon)
+
+- Neon project `square-rice-65543452` linked; the long-lived `staging` branch has PostgreSQL plus the `uploads` object-storage bucket.
+- Environments: `local` (`.env`, local PostgreSQL), `staging` (`.env.staging`, Neon), `production` (not configured).
+- Rust storage client (`aws-sdk-s3`, path-style), `GET /health/storage`, and `examples/storage_smoke.rs`.
+- Deferred: public photo upload/download endpoints (the contract still carries `*_photo_key` strings).
+
 ## Known Deferred Items
 
 - Logout token revocation is client-side/in-memory for the MVP (`OQ-023`); a DB-backed denylist is required before scaling.

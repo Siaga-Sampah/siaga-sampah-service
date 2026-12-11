@@ -64,6 +64,7 @@ The core stack is decided:
 | Configuration | `config` + environment variables. |
 | Auth | `jsonwebtoken` (Bearer JWT) + `argon2` password hashing. |
 | API docs | `utoipa` (+ Swagger UI). |
+| Object storage | `aws-sdk-s3` (path-style S3; Neon Object Storage / MinIO). |
 | Architecture | Modular monolith: one deployable, module-per-domain. |
 | API style | REST / JSON over HTTPS, versioned in the path (`/v1`). |
 | File storage | S3-compatible object storage (MinIO locally); DB stores storage keys. |

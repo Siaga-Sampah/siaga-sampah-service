@@ -459,8 +459,10 @@ cp .env.example .env
 | `DATABASE_MAX_CONNECTIONS` | SQLx pool size. |
 | `DATABASE_RUN_MIGRATIONS` | Apply `migrations/` on startup. |
 | `JWT_SECRET` / `JWT_TTL_SECONDS` | Access-token signing key and lifetime (currently 7 days / `604800`). |
-| `STORAGE_ENDPOINT` / `STORAGE_BUCKET` | Object-storage endpoint and bucket. |
-| `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | Object-storage credentials. |
+| `STORAGE_BUCKET` | Object-storage bucket (`uploads`). |
+| `STORAGE_ENDPOINT` / `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | Local MinIO fallback. |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | Neon Object Storage credentials (take precedence over `STORAGE_*`). |
+| `AWS_ENDPOINT_URL_S3` / `AWS_REGION` | Neon S3 endpoint and region. |
 | `STORAGE_PUBLIC_BASE_URL` | Optional CDN/prefix base for photo keys. |
 
 Never commit real secrets.
@@ -481,6 +483,14 @@ APP_ENV=staging cargo run     # staging: loads .env.staging
 ```
 
 Every `.env*` file except `.env.example` is git-ignored. Never commit connection strings, passwords, or API keys.
+
+### Object storage
+
+The `uploads` bucket lives on the Neon staging branch. The service uses the AWS-standard environment variables (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`) and falls back to the `STORAGE_*` variables for local MinIO. Path-style addressing is always enabled, as Neon requires.
+
+- `GET /health/storage` reports `ok`, `not_configured`, or `unavailable`.
+- Rust smoke test: `APP_ENV=staging cargo run --example storage_smoke` (uploads, lists, downloads, and health-checks a text object).
+- Public photo upload/download endpoints are still deferred; the API contract currently carries `*_photo_key` strings.
 
 ### 3. Run
 

@@ -6,6 +6,7 @@ use siaga_sampah_service::{
     config::Settings,
     shared::{clock::SystemClock, db, telemetry},
     state::AppState,
+    storage::ObjectStorage,
 };
 
 #[actix_web::main]
@@ -27,6 +28,9 @@ async fn main() -> anyhow::Result<()> {
 
     let state = AppState {
         pool,
+        storage: settings
+            .storage()
+            .map(|storage| Arc::new(ObjectStorage::new(&storage))),
         settings: Arc::new(settings),
         clock: Arc::new(SystemClock),
     };
