@@ -4,7 +4,7 @@
 
 This service is the system of record for the four Siaga Sampah mobile applications. It owns authentication, the PostgreSQL data model, QR identity issuance, the business rules behind pickups, collection scans, dues and cash handovers, and the analytics snapshots consumed by the apps.
 
-> **Status: early stage.** The scaffold, database schema, shared kernel, and the authentication, areas, residents, and pickup-request modules are in place. The remaining business modules have not landed yet.
+> **Status: early stage.** The scaffold, database schema, shared kernel, and the authentication, areas, residents, pickup-request, and collection-scan modules are in place. The remaining business modules have not landed yet.
 
 ---
 

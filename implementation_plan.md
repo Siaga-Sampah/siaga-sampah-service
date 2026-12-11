@@ -23,7 +23,7 @@
 | **4** | Areas & QR provisioning: Area CRUD, QR validate/regenerate, Leader/Collector profile provisioning. | **Completed** |
 | **5** | Residents: Leader-side onboarding, `resident:` login QR, list/detail/edit/soft-delete. | **Completed** |
 | **6** | Pickup requests: H-1, 5/day quota, approve/reject, Collector completion. | **Completed** |
-| **7** | Collection scans & storage: `01 Mulai` / `02 Selesai`, photo keys, volume mapping, active scan. | **Planned** |
+| **7** | Collection scans & storage: `01 Mulai` / `02 Selesai`, photo keys, volume mapping, active scan. | **Completed** |
 | **8** | Dues payments & cash token: submit/upsert, `TUN-YYMM-NNN`, by-token, confirm/reject, receipt. | **Planned** |
 | **9** | Cash handovers: Leader deposit + proof, Collector pending list and confirmation. | **Planned** |
 | **10** | Analytics: monthly snapshot, per-RT and cross-RT scopes. | **Planned** |
@@ -84,11 +84,17 @@
 - Migration `0008` widens the `user_address` snapshots to `TEXT`.
 - 4 Pickup integration tests, including two concurrent submits that cannot exceed the quota.
 
+### Phase 7 — Collection scans & storage
+- `collections` module: `01 Mulai` start, active-scan resume, `02 Selesai` completion, filtered proof list.
+- Area-QR/Area cross-check, storage-key validation, volume enum → liters defaults with custom `volume_liters`.
+- One in-progress scan per `(user_id, area_id)` enforced by a partial unique index (`409`).
+- 3 Collection integration tests covering the two-stage flow, validation/scope, and list roles.
+
 ---
 
 ## Next Up
 
-**Phase 7 — Collection scans & storage**: `01 Mulai` / `02 Selesai`, photo-key validation, volume mapping, active-scan resume, and scan history.
+**Phase 8 — Dues payments & cash token**: Resident submit/upsert, `TUN-YYMM-NNN` generation, Leader token lookup and confirm/reject, plus receipts.
 
 ## Known Deferred Items
 

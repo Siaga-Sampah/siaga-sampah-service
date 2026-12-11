@@ -17,6 +17,12 @@ use crate::modules::auth::dto::{
     CollectorProfileResponse, LeaderProfileResponse, ProfileResponse, QrLoginData, QrLoginRequest,
     QrLoginResponse, ResidentProfileResponse, UpdateProfileRequest, UserEnvelope, UserResponse,
 };
+use crate::modules::collections::domain::{CollectionStatus, EstimatedVolume, WasteCategory};
+use crate::modules::collections::dto::{
+    ActiveCollectionScanEnvelope, ActiveCollectionScanQuery, CollectionScanEnvelope,
+    CollectionScanListResponse, CollectionScanResponse, CompleteCollectionScanRequest,
+    ListCollectionScansQuery, StartCollectionScanRequest,
+};
 use crate::modules::pickups::domain::PickupStatus;
 use crate::modules::pickups::dto::{
     CountPickupsQuery, CreatePickupRequest, ListPickupsQuery, MinePickupsQuery, PickupCountData,
@@ -77,7 +83,11 @@ impl Modify for SecurityAddon {
         crate::modules::pickups::api::create_pickup_request,
         crate::modules::pickups::api::approve_pickup_request,
         crate::modules::pickups::api::reject_pickup_request,
-        crate::modules::pickups::api::complete_pickup_request
+        crate::modules::pickups::api::complete_pickup_request,
+        crate::modules::collections::api::list_collection_scans,
+        crate::modules::collections::api::active_collection_scan,
+        crate::modules::collections::api::start_collection_scan,
+        crate::modules::collections::api::complete_collection_scan
     ),
     components(schemas(
         HealthStatus,
@@ -126,7 +136,18 @@ impl Modify for SecurityAddon {
         PickupEnvelope,
         PickupListResponse,
         PickupCountData,
-        PickupCountEnvelope
+        PickupCountEnvelope,
+        CollectionStatus,
+        EstimatedVolume,
+        WasteCategory,
+        ListCollectionScansQuery,
+        ActiveCollectionScanQuery,
+        StartCollectionScanRequest,
+        CompleteCollectionScanRequest,
+        CollectionScanResponse,
+        CollectionScanEnvelope,
+        ActiveCollectionScanEnvelope,
+        CollectionScanListResponse
     )),
     modifiers(&SecurityAddon),
     tags(

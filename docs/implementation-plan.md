@@ -189,12 +189,12 @@ Dependency direction: `api → service → domain`, with `repository` implementi
 
 ### Phase 7 — Collection scans & storage
 
-- `start`, `active`, `complete`, filtered list.
-- One in-progress scan per `(user_id, area_id)`.
-- Volume enum → liters default; custom `volume_liters > 0`.
-- Storage adapter and key validation (presigned upload only if approved).
+- [x] `start`, `active`, `complete`, filtered list.
+- [x] One in-progress scan per `(user_id, area_id)`.
+- [x] Volume enum → liters default; custom `volume_liters > 0`.
+- [x] Storage-key validation (no upload endpoint; `_key` strings only).
 
-**Exit:** two-stage flow tested, including `409` on a second active scan.
+**Exit (met):** 3 Collection integration tests cover the two-stage flow, `409` on a second active scan, validation/scope errors, and list role access.
 
 ---
 

@@ -51,6 +51,14 @@ impl ActiveUser {
         }
     }
 
+    pub fn require_one_of(&self, roles: &[Role]) -> Result<(), AppError> {
+        if roles.contains(&self.role()) {
+            Ok(())
+        } else {
+            Err(AppError::Forbidden)
+        }
+    }
+
     pub fn require_admin(&self) -> Result<(), AppError> {
         self.require_role(Role::Admin)
     }
