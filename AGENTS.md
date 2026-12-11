@@ -18,7 +18,7 @@
 
 It does **not** own mobile UI, camera capture, QR rendering, or offline caching. Those belong to `siaga-sampah-mobile`.
 
-**Current state**: documentation and Rust scaffold (config, tracing, SQLx pool, health probes, OpenAPI, full ERD schema migrations, shared auth/validation kernel). Business modules have not landed yet.
+**Current state**: scaffold, full ERD schema migrations, shared kernel, and the `auth`/`identity` modules. The remaining business modules have not landed yet.
 
 ---
 

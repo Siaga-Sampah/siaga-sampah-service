@@ -46,7 +46,7 @@ impl CurrentUser {
         }
     }
 
-    fn extract(req: &HttpRequest) -> Result<Self, AppError> {
+    pub fn extract(req: &HttpRequest) -> Result<Self, AppError> {
         let state = req.app_data::<web::Data<AppState>>().ok_or_else(|| {
             tracing::error!("AppState is missing from request data");
             AppError::Unexpected(anyhow::anyhow!("application state is not configured"))

@@ -19,7 +19,7 @@
 | **0B** | Rust scaffold: toolchain pin, Cargo project, config, tracing, SQLx pool, health probes, OpenAPI/Swagger, Compose, CI. | **Completed** |
 | **1** | Database schema: 11 ERD tables, audit block, checks, indexes, role seed, up/down migrations, schema tests. | **Completed** |
 | **2** | Shared kernel: JWT, Argon2id, role extractor, trace IDs, clock, QR/period parsers, pagination, error mapping, OpenAPI security. | **Completed** |
-| **3** | Identity & authentication: admin login, QR login for 3 roles, `me` read/update, logout, profile completion. | **Planned** |
+| **3** | Identity & authentication: admin login, QR login for 3 roles, `me` read/update, logout, profile completion. | **Completed** |
 | **4** | Areas & QR provisioning: Area CRUD, QR validate/regenerate, Leader/Collector profile provisioning. | **Planned** |
 | **5** | Residents: Leader-side onboarding, `resident:` login QR, list/detail/edit/soft-delete. | **Planned** |
 | **6** | Pickup requests: H-1, 5/day quota, approve/reject, Collector completion. | **Planned** |
@@ -58,11 +58,18 @@
 - Injectable `Clock` (WIB date rules), `QrPayload` and `Period` parsers, validated `PaginationQuery`.
 - OpenAPI Bearer security scheme; 18 kernel unit tests.
 
+### Phase 3 — Identity & authentication
+- `identity` module: users + role profiles loaded in one query, profile-completion rules, `ActiveUser` extractor (rejects inactive accounts).
+- `POST /v1/auth/admin/login` (email or phone + password), `POST /v1/auth/qr/login` (`leader:`/`collector:`/`resident:`), `GET/PATCH /v1/auth/me`, `POST /v1/auth/logout`.
+- JWT claims `sub`, `role`, `area_id`, `jti`, `iat`, `exp`, `iss`.
+- Logout is client-side/in-memory only (`OQ-023`).
+- 6 auth integration tests plus an authorization-matrix scaffold for protected endpoints.
+
 ---
 
 ## Next Up
 
-**Phase 3 — Identity & authentication**: identity repositories, `POST /v1/auth/admin/login`, `POST /v1/auth/qr/login`, `GET/PATCH /v1/auth/me`, `POST /v1/auth/logout`, and the authorization-matrix test scaffold.
+**Phase 4 — Areas & QR provisioning**: Area list/detail/validate/create/update/delete/regenerate, transactional provisioning of Leader/Collector profiles and login QRs, and admin-only guards.
 
 ## Known Deferred Items
 

@@ -145,14 +145,14 @@ Dependency direction: `api → service → domain`, with `repository` implementi
 
 ### Phase 3 — Identity & authentication
 
-- Identity repository for users, roles, profiles; profile-completion derivation.
-- Admin login (exactly one of email/phone + password).
-- QR login for `leader`, `collector`, `resident` (type must match role).
-- `GET/PATCH /v1/auth/me` with read-only protected fields.
-- Logout with server-side revocation.
-- JWT claims: `sub`, `role`, `area_id`, `jti`, `iat`, `exp`.
+- [x] Identity repository for users, roles, profiles; profile-completion derivation.
+- [x] Admin login (exactly one of email/phone + password).
+- [x] QR login for `leader`, `collector`, `resident` (type must match role).
+- [x] `GET/PATCH /v1/auth/me` with read-only protected fields.
+- [x] Logout endpoint (client-side/in-memory revocation for MVP, `OQ-023`).
+- [x] JWT claims: `sub`, `role`, `area_id`, `jti`, `iat`, `exp`.
 
-**Exit:** all auth paths and `400/401/403/404` covered; authorization-matrix scaffold exists.
+**Exit (met):** 6 auth integration tests cover the happy paths, `400/401/403/404`, profile completion, and the protected-endpoint authorization scaffold.
 
 ---
 

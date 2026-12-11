@@ -22,6 +22,9 @@ pub enum AppError {
     #[error("Sesi tidak valid atau sudah berakhir.")]
     Unauthorized,
 
+    #[error("{message}")]
+    AuthError { message: String },
+
     #[error("Anda tidak memiliki akses.")]
     Forbidden,
 
@@ -40,6 +43,7 @@ impl AppError {
         match self {
             Self::Validation { .. } => "validation_error",
             Self::Unauthorized => "unauthorized",
+            Self::AuthError { .. } => "auth_error",
             Self::Forbidden => "permission_denied",
             Self::NotFound => "not_found",
             Self::Conflict { .. } => "conflict",
@@ -53,7 +57,7 @@ impl AppError {
     pub fn status(&self) -> StatusCode {
         match self {
             Self::Validation { .. } => StatusCode::BAD_REQUEST,
-            Self::Unauthorized => StatusCode::UNAUTHORIZED,
+            Self::Unauthorized | Self::AuthError { .. } => StatusCode::UNAUTHORIZED,
             Self::Forbidden => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Conflict { .. } => StatusCode::CONFLICT,

@@ -7,6 +7,11 @@ use utoipa::{
 };
 
 use crate::app::HealthStatus;
+use crate::modules::auth::dto::{
+    AdminLoginData, AdminLoginRequest, AdminLoginResponse, AdminProfileResponse,
+    CollectorProfileResponse, LeaderProfileResponse, ProfileResponse, QrLoginData, QrLoginRequest,
+    QrLoginResponse, ResidentProfileResponse, UpdateProfileRequest, UserEnvelope, UserResponse,
+};
 use crate::shared::error::ErrorEnvelope;
 use crate::shared::pagination::PaginationQuery;
 use crate::shared::role::Role;
@@ -30,8 +35,35 @@ impl Modify for SecurityAddon {
         version = "0.1.0",
         description = "Backend REST API for Siaga Sampah (SMPKL). The HTTP contract lives in `docs/api/`."
     ),
-    paths(crate::app::health_live, crate::app::health_ready),
-    components(schemas(HealthStatus, ErrorEnvelope, PaginationQuery, Role)),
+    paths(
+        crate::app::health_live,
+        crate::app::health_ready,
+        crate::modules::auth::api::admin_login,
+        crate::modules::auth::api::qr_login,
+        crate::modules::auth::api::get_me,
+        crate::modules::auth::api::update_me,
+        crate::modules::auth::api::logout
+    ),
+    components(schemas(
+        HealthStatus,
+        ErrorEnvelope,
+        PaginationQuery,
+        Role,
+        AdminLoginRequest,
+        QrLoginRequest,
+        UpdateProfileRequest,
+        UserResponse,
+        ProfileResponse,
+        AdminProfileResponse,
+        LeaderProfileResponse,
+        ResidentProfileResponse,
+        CollectorProfileResponse,
+        AdminLoginData,
+        AdminLoginResponse,
+        QrLoginData,
+        QrLoginResponse,
+        UserEnvelope
+    )),
     modifiers(&SecurityAddon),
     tags(
         (name = "health", description = "Liveness and readiness probes"),

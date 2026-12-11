@@ -3,7 +3,8 @@ use serde::Serialize;
 use utoipa::{OpenApi, ToSchema};
 use utoipa_swagger_ui::SwaggerUi;
 
-use crate::shared::openapi::ApiDoc;
+use crate::openapi::ApiDoc;
+use crate::shared::error::AppError;
 use crate::shared::trace::trace_middleware;
 use crate::state::AppState;
 
@@ -62,7 +63,8 @@ pub async fn health_ready(state: web::Data<AppState>) -> HttpResponse {
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(web::resource("/health/live").route(web::get().to(health_live)))
-        .service(web::resource("/health/ready").route(web::get().to(health_ready)));
+        .service(web::resource("/health/ready").route(web::get().to(health_ready)))
+        .configure(crate::modules::auth::api::configure);
 }
 
 pub async fn run(state: AppState) -> std::io::Result<()> {
@@ -72,7 +74,15 @@ pub async fn run(state: AppState) -> std::io::Result<()> {
     HttpServer::new(move || {
         App::new()
             .app_data(web::Data::new(state.clone()))
-            .app_data(web::JsonConfig::default().limit(1_048_576))
+            .app_data(web::JsonConfig::default().limit(1_048_576).error_handler(
+                |error, _request| {
+                    AppError::Validation {
+                        message: "Body request tidak valid.".to_owned(),
+                        details: Some(serde_json::json!({ "body": [error.to_string()] })),
+                    }
+                    .into()
+                },
+            ))
             .wrap(tracing_actix_web::TracingLogger::default())
             .wrap(actix_web::middleware::from_fn(trace_middleware))
             .configure(configure)
