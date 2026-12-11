@@ -1,5 +1,6 @@
 use std::{fmt, str::FromStr};
 
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
 /// A billing period `YYYY-MM` (wire format), e.g. `2026-12`.
@@ -36,6 +37,26 @@ impl FromStr for Period {
 impl fmt::Display for Period {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{:04}-{:02}", self.year, self.month)
+    }
+}
+
+impl Period {
+    /// Shifts by whole months (negative allowed). Only used with validated periods.
+    pub fn add_months(self, months: i32) -> Self {
+        let total = i32::from(self.year) * 12 + i32::from(self.month) - 1 + months;
+        let year = i16::try_from(total.div_euclid(12)).expect("year fits in i16");
+        let month = u8::try_from(total.rem_euclid(12) + 1).expect("month fits in u8");
+
+        Self { year, month }
+    }
+
+    pub fn start_date(self) -> NaiveDate {
+        NaiveDate::from_ymd_opt(i32::from(self.year), u32::from(self.month), 1)
+            .expect("validated period maps to a date")
+    }
+
+    pub fn end_date_exclusive(self) -> NaiveDate {
+        self.add_months(1).start_date()
     }
 }
 
@@ -103,5 +124,13 @@ mod tests {
 
         let period: Period = serde_json::from_str("\"2026-12\"").expect("deserialize");
         assert_eq!(period.month, 12);
+    }
+
+    #[test]
+    fn month_boundaries_wrap_across_years() {
+        let period: Period = "2026-12".parse().expect("period");
+        assert_eq!(period.start_date().to_string(), "2026-12-01");
+        assert_eq!(period.end_date_exclusive().to_string(), "2027-01-01");
+        assert_eq!(period.add_months(-11).to_string(), "2026-01");
     }
 }

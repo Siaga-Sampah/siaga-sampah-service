@@ -7,6 +7,9 @@ use utoipa::{
 };
 
 use crate::app::HealthStatus;
+use crate::modules::analytics::dto::{
+    AnalyticsEnvelope, AnalyticsQuery, AnalyticsResponse, AreaBreakdown, TrendPoint,
+};
 use crate::modules::areas::dto::{
     AreaCreatedEnvelope, AreaCreatedResponse, AreaEnvelope, AreaListResponse, AreaResponse,
     AreaValidationEnvelope, AreaValidationResponse, CreateAreaRequest, ListAreasQuery,
@@ -110,7 +113,8 @@ impl Modify for SecurityAddon {
         crate::modules::handovers::api::list_handovers,
         crate::modules::handovers::api::pending_handovers,
         crate::modules::handovers::api::submit_handover,
-        crate::modules::handovers::api::confirm_handover
+        crate::modules::handovers::api::confirm_handover,
+        crate::modules::analytics::api::get_analytics
     ),
     components(schemas(
         HealthStatus,
@@ -191,7 +195,12 @@ impl Modify for SecurityAddon {
         HandoverResponse,
         HandoverEnvelope,
         PendingHandoverEnvelope,
-        HandoverListResponse
+        HandoverListResponse,
+        AnalyticsQuery,
+        AnalyticsResponse,
+        AnalyticsEnvelope,
+        TrendPoint,
+        AreaBreakdown
     )),
     modifiers(&SecurityAddon),
     tags(

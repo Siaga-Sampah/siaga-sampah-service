@@ -221,12 +221,12 @@ Dependency direction: `api → service → domain`, with `repository` implementi
 
 ### Phase 10 — Analytics
 
-- `GET /v1/analytics?period=YYYY-MM[&area_id=...]`.
-- Admin all RTs or one; Leader/Collector own Area only.
-- Aggregates for operational counts, volume, dues recap, per-RT breakdown.
-- `EXPLAIN` review against ERD indexes.
+- [x] `GET /v1/analytics?period=YYYY-MM[&area_id=...]`.
+- [x] Admin all RTs or one; Leader/Collector own Area only.
+- [x] Aggregates for operational counts, volume, dues recap, per-RT breakdown.
+- [ ] `EXPLAIN` review on representative data (moved to Phase 11 hardening).
 
-**Exit:** response shape matches the contract; scope violations `403`.
+**Exit (met):** 2 Analytics integration tests verify the response shape, WIB month scoping, empty-period behavior, and `403` scope violations.
 
 ---
 

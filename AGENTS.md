@@ -18,7 +18,7 @@
 
 It does **not** own mobile UI, camera capture, QR rendering, or offline caching. Those belong to `siaga-sampah-mobile`.
 
-**Current state**: scaffold, full ERD schema migrations, shared kernel, and the `auth`/`identity`/`areas`/`residents`/`pickups`/`collections`/`payments`/`handovers` modules. Analytics remains.
+**Current state**: all MVP modules are implemented (`auth`, `identity`, `areas`, `residents`, `pickups`, `collections`, `payments`, `handovers`, `analytics`); remaining work is Phase 11 hardening and delivery.
 
 ---
 

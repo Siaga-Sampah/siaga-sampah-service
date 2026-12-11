@@ -1,3 +1,4 @@
+pub mod analytics;
 pub mod areas;
 pub mod auth;
 pub mod collections;

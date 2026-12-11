@@ -26,7 +26,7 @@
 | **7** | Collection scans & storage: `01 Mulai` / `02 Selesai`, photo keys, volume mapping, active scan. | **Completed** |
 | **8** | Dues payments & cash token: submit/upsert, `TUN-YYMM-NNN`, by-token, confirm/reject, receipt. | **Completed** |
 | **9** | Cash handovers: Leader deposit + proof, Collector pending list and confirmation. | **Completed** |
-| **10** | Analytics: monthly snapshot, per-RT and cross-RT scopes. | **Planned** |
+| **10** | Analytics: monthly snapshot, per-RT and cross-RT scopes. | **Completed** |
 | **11** | Hardening & delivery: contract tests, authorization matrix, end-to-end flow, Dockerfile, deployment. | **Planned** |
 
 ---
@@ -102,11 +102,18 @@
 - State machine `waiting_confirmation → confirmed`; no reject/undo in MVP.
 - 2 Handover integration tests covering the flow and validation/scope.
 
+### Phase 10 — Analytics
+- `analytics` module: `GET /v1/analytics?period=YYYY-MM[&area_id=...]`.
+- Admin sees all RTs or one; Leader/Collector only their own Area.
+- Monthly aggregates for residents, paid/unpaid households, dues collected/target, routine/extra pickups, volume by category, confirmed deposits, a 12-month trend, and an Admin per-RT breakdown.
+- `predicted_volume` is a documented mock (last trend month) per `OQ-013`.
+- 2 Analytics integration tests plus unit tests for volume/category aggregation.
+
 ---
 
 ## Next Up
 
-**Phase 10 — Analytics**: unified monthly snapshot for Admin (all RTs or one) and Leader/Collector (own Area).
+**Phase 11 — Hardening & delivery**: contract tests, full authorization matrix, end-to-end journey, `EXPLAIN` review, Dockerfile, and CI/deployment polish.
 
 ## Known Deferred Items
 
